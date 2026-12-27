@@ -93,6 +93,9 @@ doctor: godot
 test:
 	cargo test --profile $(PROFILE)
 
+clean:
+	cargo clean
+
 # The data, the names, the forms, the numbers in the documents
 check: build-tools
 	$(TOOL) check
