@@ -1,0 +1,53 @@
+{
+ "lod": 3,
+ "formulas": {
+  "SCATTER": {
+   "about": "A loose crowd of dark or small bodies between the stars: sunless worlds, comets, wrecks, seeds, fleets.",
+   "family": "Space",
+   "math": [
+    "centre  = path point;   body i = centre + spread · cloud(form)     form: ball, disc, stream, cone, ring",
+    "stream  = s_i along the path, side = width · n(i) · (1 + open · s_i)",
+    "size i  = power law small..large, q = steep;   kind i = by lot: share_ice, share_rock, share_built",
+    "light i = near_star / d² + own · heat(i) + sparkle · (flash when the tumble turns a face to you)",
+    "marks   = each body has a halo ring when it is less than 1 pixel;  the largest five get a name",
+    "order   = blend(random place, row / shell / spiral place, order)",
+    "join    = threads between near bodies · tied",
+    "event   = burst from the centre at t0: body place = v_i · (t − t0), the fastest is the farthest"
+   ],
+   "inputs": {
+    "spread": [0.1, 3, "of LOD"],
+    "count": [3, 1000000, "n log"],
+    "flat": [0.02, 1, ""],
+    "stream": [0, 1, ""],
+    "open": [0, 2, ""],
+    "ring": [0, 1, ""],
+    "cone": [0, 1, ""],
+    "clumps": [0, 8, "n"],
+    "steep": [1.5, 3.5, ""],
+    "small": [0.001, 1000, "km log"],
+    "large": [1, 100000, "km log"],
+    "share_ice": [0, 1, ""],
+    "share_rock": [0, 1, ""],
+    "share_built": [0, 1, ""],
+    "own": [0, 1, ""],
+    "near_star": [0, 1, ""],
+    "sparkle": [0, 1, ""],
+    "tails": [0, 1, ""],
+    "moons": [0, 1, ""],
+    "order": [0, 1, ""],
+    "rows": [1, 12, "n"],
+    "tied": [0, 1, ""],
+    "burst": [0, 1, ""],
+    "burst_age": [1, 1000000, "years log"],
+    "speed": [0.1, 30000, "km/s log"],
+    "wreck": [0, 1, ""],
+    "lamps": [0, 1, ""],
+    "dust": [0, 2, ""],
+    "frost": [0, 1, ""],
+    "hue": [0, 1, "hue"],
+    "lamp_hue": [0, 1, "hue"]
+   },
+   "usual": {"order": 0, "tied": 0}
+  }
+ }
+}

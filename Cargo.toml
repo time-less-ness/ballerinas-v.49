@@ -1,0 +1,34 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/tools", "crates/stage", "crates/explorer"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+
+[workspace.dependencies]
+ballerinas-core = { path = "crates/core" }
+ballerinas-stage = { path = "crates/stage" }
+godot = { version = "0.5", features = ["api-4-7", "experimental-godot-api"] }
+glam = "0.34.4"
+rayon = "1"
+
+# `make test` uses this one: quick to build, and quick enough to run
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+
+# The explorer: nearly as fast, and it builds in seconds. A panic must not end Godot, so no "abort".
+[profile.fast]
+inherits = "release"
+lto = "off"
+codegen-units = 16
+incremental = true
+panic = "unwind"

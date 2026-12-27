@@ -1,0 +1,73 @@
+{
+ "lod": 7,
+ "formulas": {
+  "MAGNETO": {
+   "about": "A bubble made by a magnetic field or by a wind from a star.",
+   "family": "Space",
+   "math": [
+    "field line:   r = L · cos²(magnetic latitude)", "front:        r(θ) = stand · (2 / (1 + cos θ))^flare",
+    "bow shock:    the same curve, · 1.3",
+    "light:        E(distance to a field line, 0, thin) + belts at L1 and L2 + front skin"
+   ],
+   "inputs": {
+    "stand": [0.1, 1, "of LOD"],
+    "flare": [0.4, 0.8, ""],
+    "tail_length": [1, 20, "of stand"],
+    "tilt": [0, 60, "deg"],
+    "offset": [0, 0.4, ""],
+    "lines": [4, 64, "n"],
+    "thin": [0.002, 0.05, ""],
+    "belt_one": [1.2, 3, ""],
+    "belt_two": [3, 7, ""],
+    "belt_power": [0, 1, ""],
+    "plasma_ring": [0, 1, ""],
+    "ring_radius": [3, 12, ""],
+    "ring_hue": [0, 1, "hue"],
+    "shock": [0, 1, ""],
+    "ripple": [0, 0.3, ""],
+    "ripple_speed": [0, 5, ""],
+    "aurora_link": [0, 1, ""],
+    "spiral": [0, 6, "turns"],
+    "glow": [0, 1, ""]
+   },
+   "notes": "Normally almost invisible. The Spectrum view or the annotate key shows it."
+  },
+  "MEGA": {
+   "about": "Large works in space: rings, shells, swarms, bridges.",
+   "family": "Space",
+   "math": [
+    "ring:    tube round the centre, radius R, width w; gravity by spin: turn rate = sqrt(g / R)",
+    "swarm:   count panels on N orbit planes; darkness of the star = 1 − e^(−cover)",
+    "shell:   panels of a geodesic ball, a part `built` exists; edges of the hole are scaffolds",
+    "tower:   radius(h) = r0 · e^(taper · ∫ load dh)",
+    "detail:  split each panel in 2 to 5 parts, 8 times; choose hull, window, pipe, garden by hash"
+   ],
+   "inputs": {
+    "form": [0, 7, "n"],
+    "size": [0.3, 3, "of LOD log"],
+    "width": [0.001, 0.4, ""],
+    "built": [0.1, 1, ""],
+    "panels": [12, 1000000, "n log"],
+    "planes": [1, 24, ""],
+    "cover": [0, 0.98, ""],
+    "spin_gravity": [0, 1.5, "g"],
+    "split": [0.3, 0.7, ""],
+    "split_levels": [3, 9, "n"],
+    "window_part": [0, 0.6, ""],
+    "garden_part": [0, 0.5, ""],
+    "light": [0, 1, ""],
+    "light_hue": [0, 1, "hue"],
+    "metal": [0, 1, ""],
+    "wear": [0, 1, ""],
+    "damage": [0, 1, ""],
+    "spokes": [0, 32, "n"],
+    "traffic": [0, 1, ""],
+    "heat_glow": [0, 1, ""],
+    "repeat": [1, 64, "n"],
+    "symmetry": [1, 12, "n"]
+   },
+   "codes": {"form": ["ring", "swarm", "shell", "tower", "bridge", "wall", "disc", "drum"]},
+   "called": ["tower", "bridge", "wall"]
+  }
+ }
+}

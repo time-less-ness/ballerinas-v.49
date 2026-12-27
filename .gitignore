@@ -1,0 +1,12 @@
+SECRETS**
+
+data/.lock
+__pycache__/
+examples/
+
+target/
+godot/.godot/
+out/
+data/GalaxyMap/*jpg
+data/GalaxyMap/*png
+

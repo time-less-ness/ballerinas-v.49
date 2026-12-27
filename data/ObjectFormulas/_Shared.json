@@ -1,0 +1,61 @@
+{
+ "about": "Used by other formulas, not by items",
+ "formulas": {
+  "PALETTE": {
+   "about": "The colours of one world. Every other formula reads it. Colours are in OKLCh, so equal steps look equal.",
+   "family": "Shared formulas",
+   "math": [
+    "hue_k = base + spread · (k − 2) + jitter · (u_k − 0.5)          k = 0..4",
+    "sky   = scatter colour of the star: L(λ) · (1 − e^(−air · λ^−slope))",
+    "plant = the complement of the strongest light that reaches the ground, moved by plant_shift"
+   ],
+   "inputs": {
+    "base": [0, 1, "hue"],
+    "spread": [0.02, 0.25, "hue"],
+    "jitter": [0, 0.1, "hue"],
+    "chroma": [0.02, 0.25, ""],
+    "light_low": [0.1, 0.4, ""],
+    "light_high": [0.6, 0.97, ""],
+    "accent_shift": [0.3, 0.7, "hue"],
+    "accent_amount": [0.01, 0.15, ""],
+    "air": [0, 3, ""],
+    "slope": [0, 4, ""],
+    "plant_shift": [-0.4, 0.4, "hue"],
+    "warm_shadow": [-0.1, 0.1, "hue"],
+    "rock_grey": [0, 1, ""],
+    "dust_tint": [0, 1, ""]
+   }
+  },
+  "COAT": {
+   "about": "The skin, fur, feather or shell pattern of an animal. It is a two-chemical reaction with a fixed result: sharp stripes, spots or nets from one noise field.",
+   "family": "Shared formulas",
+   "math": [
+    "q = bend(surface_point · scale · (stretch, 1, 1), warp)", "v = lerp(cell2(q) − cell1(q), sin(2π q.x), stripe)",
+    "pattern = ss(level − soft, level + soft, v)",
+    "colour  = mix(back, mark, pattern);  belly = ss(0, belly_width, −normal.y)"
+   ],
+   "inputs": {
+    "scale": [2, 60, "log"],
+    "stretch": [0.2, 5, "log"],
+    "warp": [0, 0.8, ""],
+    "stripe": [0, 1, ""],
+    "level": [0.2, 0.8, ""],
+    "soft": [0.01, 0.3, ""],
+    "belly_width": [0, 1, ""],
+    "belly_light": [0, 0.6, ""],
+    "back_hue": [0, 1, "hue"],
+    "mark_hue": [0, 1, "hue"],
+    "contrast": [0, 1, ""],
+    "gloss": [0, 1, ""],
+    "sheen": [0, 1, ""],
+    "sheen_hue": [0, 1, "hue"],
+    "glow": [0, 1, ""],
+    "fur_length": [0, 0.2, "of body"],
+    "ring_tail": [0, 1, ""],
+    "eye_spot": [0, 1, ""],
+    "uv_mark": [0, 1, ""],
+    "see_through": [0, 0.8, ""]
+   }
+  }
+ }
+}

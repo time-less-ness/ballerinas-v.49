@@ -1,0 +1,798 @@
+{
+ "lod": 14,
+ "size": "10 000 km",
+ "groups": [
+  {
+   "name": "Living worlds",
+   "formula": "PLANET",
+   "needs": "life 2",
+   "items": {
+    "blue-green garden world": {},
+    "purple-plant world": {},
+    "red-forest world": {},
+    "shallow-sea world": {},
+    "archipelago world": {},
+    "swamp world": {},
+    "plain-and-herd world": {},
+    "world of giant fungus": {},
+    "twilight-ring world": {},
+    "cloud-forest world": {},
+    "savage-season world": {},
+    "world of one round continent": {"plate_count": 1, "liquid_cover": 0.6},
+    "ten-thousand-island world": {"land": 0.3, "liquid_cover": 0.93, "plate_count": 30},
+    "green-belted, white-capped world": {"ice_caps": 0.8, "liquid_cover": 0.5},
+    "inland-sea world, no ocean": {"liquid_cover": 0.25, "plate_count": 8},
+    "red star's black-leaf world": {"rock_hue": 0.05, "tide_lock": 1},
+    "dusk-line garden world": {"tide_lock": 1, "two_face": 0.6},
+    "giant-tree world with low gravity": {"density": 0.6, "oxygen": 0.35},
+    "world of crowded skies": {"air_mass": 8, "density": 0.7},
+    "rust-meadow world": {"rock_hue": 0.08, "liquid_cover": 0.4},
+    "world's first spring after ice": {"ice_caps": 0.5, "age": 2000000000.0},
+    "old quiet worn-hill world": {"age": 11000000000.0, "land": 0.3, "plate_speed": 0},
+    "young green-sea world": {"age": 1200000000.0, "oxygen": 0.02, "liquid_cover": 0.8},
+    "canyon-life world": {"cracks": 0.9, "liquid_cover": 0.05, "air_mass": 0.3},
+    "half-year-night world": {"tilt": 85},
+    "mangrove and tide world": {"tides": 1, "liquid_cover": 0.7},
+    "world that burns each summer": {"oxygen": 0.4, "liquid_cover": 0.4},
+    "world of floating forests": {"liquid_cover": 1, "density": 0.8},
+    "moss world under eternal fog": {"haze": 0.6, "air_mass": 3, "liquid_cover": 0.5},
+    "world of air-high reefs": {"liquid_cover": 0.9, "land": 0.25},
+    "pink equator sea world": {"salt": 1, "liquid_cover": 0.6},
+    "steppe world, one long river": {"liquid_cover": 0.08, "land": 0.4},
+    "high-lake thin-air world": {"air_mass": 0.35, "land": 1.3},
+    "warm mud and fern world": {"greenhouse": 4, "liquid_cover": 0.55},
+    "ten-hour-day cloud world": {"day": 10},
+    "world with a month-long afternoon": {"day": 1400},
+    "untouched garden world": {"life_seed": 1, "tech_seed": 0, "craters": 0},
+    "forests over lost cities": {"tech_seed": 0.8, "life_seed": 1},
+    "salt coast, dark wood world": {"salt": 0.9, "land": 0.8},
+    "world of night bloomers": {"tide_lock": 0.9, "haze": 0.3},
+    "frost line of life": {"ice_caps": 1, "liquid_cover": 0.45},
+    "white-blossom polar world": {"haze": 0.35, "life_seed": 1, "weight": 0.3},
+    "last green valley world": {"liquid_cover": 0.03, "age": 10000000000.0, "air_mass": 0.2},
+    "lung-like twin continent world": {"plate_count": 2, "liquid_cover": 0.65},
+    "purple-haze living world": {"haze": 0.7, "greenhouse": 2},
+    "heavy world with crawling forests": {"density": 1.7, "radius": 1.5},
+    "feather-light world with sail plants": {"density": 0.4, "air_mass": 2}
+   }
+  },
+  {
+   "name": "Water and ice worlds",
+   "formula": "PLANET",
+   "preset": "liquid high",
+   "items": {
+    "global ocean world": {},
+    "snowball world": {},
+    "ice shell world": {},
+    "slush-belt world": {},
+    "steam world": {},
+    "ammonia-sea world": {},
+    "methane-lake world": {},
+    "landless blue ball": {"liquid_cover": 1, "land": 0.2, "craters": 0},
+    "one-peak ocean world": {"liquid_cover": 0.99, "land": 1.4, "plate_count": 1},
+    "dark-thaw-belt snowball": {"ice_caps": 1, "liquid_cover": 0.8, "greenhouse": 0.5},
+    "eyeball world, open sea": {"tide_lock": 1, "two_face": 1, "liquid_cover": 0.7},
+    "red-cracked ice world": {"cracks": 1, "ice_caps": 1, "rock_hue": 0.05},
+    "pole-fountain ice world": {"cracks": 0.6, "volcano": 0.7, "ice_caps": 1},
+    "ice cliff, brown slush world": {"ice_caps": 0.8, "haze": 0.4},
+    "ocean world, endless white storm": {"liquid_cover": 1, "air_mass": 3},
+    "world of milk-blue shallow water": {"land": 0.2, "liquid_cover": 0.85, "salt": 0.6},
+    "half-frozen sea world": {"two_face": 0.7, "tide_lock": 1, "liquid_cover": 0.6},
+    "tide-wall world": {"tides": 1, "liquid_cover": 0.75},
+    "blue ice, black sky world": {"air_mass": 0.001, "ice_caps": 1},
+    "brine world with purple pools": {"salt": 1, "liquid_cover": 0.2},
+    "methane world with orange coasts": {"haze": 0.7, "liquid_cover": 0.3},
+    "nitrogen-ice world with pink plains": {"rock_hue": 0.98, "ice_caps": 0.9, "air_mass": 0.001},
+    "ocean world's last warm century": {"liquid_cover": 0.9, "ice_caps": 0.1, "greenhouse": 0.3},
+    "hot sea, high steam world": {"greenhouse": 12, "liquid_cover": 0.8, "haze": 0.6},
+    "drowned city world": {"liquid_cover": 0.99, "tech_seed": 0.9, "weight": 0.3},
+    "glass-ice hidden sea world": {"ice_caps": 1, "craters": 0.1, "liquid_cover": 1},
+    "endless rain world": {"air_mass": 4, "liquid_cover": 0.6, "greenhouse": 5},
+    "frost world, green sulphur sea": {"salt": 0.7, "liquid_cover": 0.4, "rock_hue": 0.3}
+   }
+  },
+  {
+   "name": "Dry worlds",
+   "formula": "PLANET",
+   "preset": "liquid low",
+   "items": {
+    "red desert world": {},
+    "salt world": {},
+    "canyon world": {},
+    "dune world": {},
+    "dust-storm world": {},
+    "bare grey world": {},
+    "iron world": {},
+    "carbon world with tar seas": {},
+    "sulphur world": {},
+    "glass world": {},
+    "ochre world, white dust cap": {"rock_hue": 0.12, "ice_caps": 0.3, "liquid_cover": 0},
+    "half-waist canyon world": {"cracks": 1, "plate_count": 2, "liquid_cover": 0},
+    "world of dead sea beds": {"salt": 0.9, "liquid_cover": 0.01, "age": 9000000000.0},
+    "bone-white salt world": {"salt": 1, "liquid_cover": 0, "craters": 0.1},
+    "black sand, red rock world": {"rock_hue": 0.03, "air_mass": 0.5},
+    "grey world, one bright crater": {"craters": 0.8, "air_mass": 0.0001},
+    "world with airless summit": {"land": 1.5, "volcano": 0.6, "density": 0.5},
+    "frost-bowl cratered world": {"craters": 1, "ice_caps": 0.4},
+    "wrinkle-cliffed shrinking world": {"iron": 0.7, "plate_count": 0, "cracks": 0.5},
+    "comet-scarred iron world": {"iron": 0.8, "craters": 0.7},
+    "spring dust-devil world": {"air_mass": 0.02, "tilt": 28},
+    "desert world, two oases": {"liquid_cover": 0.02, "life_seed": 1},
+    "pencil-shine graphite world": {"rock_hue": 0.65, "iron": 0.2, "salt": 0},
+    "world of yellow brimstone flats": {"rock_hue": 0.25, "volcano": 0.8},
+    "world of rose quartz plains": {"rock_hue": 0.97, "craters": 0.2},
+    "dark-side bright-side world": {"two_face": 1, "craters": 0.6},
+    "seven-clay world": {"rock_hue": 0.1, "cracks": 0.3, "age": 4000000000.0},
+    "airless world, cold lava seas": {"volcano": 0.1, "craters": 0.5, "air_mass": 0.0001},
+    "flare-dried world": {"tide_lock": 1, "liquid_cover": 0, "salt": 0.8},
+    "velvet windless sand world": {"air_mass": 0.002, "craters": 0},
+    "olive-green rock world": {"rock_hue": 0.35, "craters": 0.4},
+    "egg-smooth world without a hill": {"land": 0.2, "craters": 0, "plate_count": 0}
+   }
+  },
+  {
+   "name": "Hot worlds",
+   "formula": "PLANET",
+   "preset": "temperature high",
+   "set": {"greenhouse": [1, 100]},
+   "items": {
+    "lava-sea world": {},
+    "half-melted world": {},
+    "acid-cloud world": {},
+    "volcano world": {},
+    "rock-vapour world": {},
+    "comet-tailed hot rock": {},
+    "black crust, fire below": {"cracks": 1, "volcano": 1, "rock_hue": 0.03},
+    "day-face lava ocean world": {"tide_lock": 1, "two_face": 1, "liquid_cover": 0.5},
+    "pearl cloud world": {"haze": 1, "air_mass": 80, "greenhouse": 90},
+    "lead-frost mountain world": {"air_mass": 80, "land": 1.3},
+    "world resurfaced last year": {"volcano": 1, "craters": 0, "age": 500000000},
+    "noon-melted plains world": {"day": 2000, "liquid_cover": 0.1},
+    "glowing-night furnace world": {"tide_lock": 1, "air_mass": 40},
+    "yellow fog, flat stone world": {"haze": 0.9, "land": 0.2, "rock_hue": 0.2},
+    "world cooked by two suns": {"day": 40, "greenhouse": 30, "weight": 0.5},
+    "glass-rain world with blue wind": {"haze": 0.5, "rock_hue": 0.65, "air_mass": 20},
+    "tar lake, smoke world": {"rock_hue": 0.1, "volcano": 0.7, "haze": 0.8},
+    "half fire, half stone world": {"two_face": 1, "tide_lock": 1, "volcano": 0.6},
+    "one-great-volcano world": {"volcano": 0.9, "plate_count": 0, "plate_speed": 0},
+    "world after its sea boiled": {"greenhouse": 60, "liquid_cover": 0.05, "haze": 0.9},
+    "ember world, dust tail": {"air_mass": 0.0002, "volcano": 1, "radius": 0.3},
+    "copper-red world that never cools": {"rock_hue": 0.07, "greenhouse": 70}
+   }
+  },
+  {
+   "name": "Made worlds",
+   "formula": "PLANET",
+   "needs": "tech 4",
+   "items": {
+    "city planet": {},
+    "farm planet": {},
+    "war-ruined planet": {},
+    "half-terraformed planet": {},
+    "machine planet": {},
+    "gardened museum world": {},
+    "all-coasts-built world": {"tech_seed": 1, "liquid_cover": 0.5},
+    "green square, straight canal world": {"tech_seed": 1, "liquid_cover": 0.2, "plate_count": 6},
+    "road-netted world": {"tech_seed": 1, "craters": 0, "haze": 0.1},
+    "glass domes on bare rock": {"colony": 1, "air_mass": 0.001, "liquid_cover": 0},
+    "thin new-sky world": {"colony": 1, "air_mass": 0.2, "haze": 0.2},
+    "world with sea put back": {"colony": 1, "liquid_cover": 0.4, "salt": 0.8},
+    "slag and red smoke world": {"tech_seed": 1, "haze": 0.9, "rock_hue": 0.06},
+    "world mined to iron": {"tech_seed": 1, "iron": 0.8, "land": 1.2, "weight": 0.5},
+    "buoy-ringed quarantined world": {"tech_seed": 0.9, "haze": 0.5, "weight": 0.3},
+    "hermit world, one town": {"colony": 0.3, "tech_seed": 0.1},
+    "library world with quiet lamps": {"tech_seed": 1, "day": 40, "weight": 0.3},
+    "world of ordered tombs": {"tech_seed": 1, "liquid_cover": 0, "craters": 0, "weight": 0.3},
+    "park world of every forest": {"life_seed": 1, "colony": 1, "plate_count": 20, "weight": 0.4},
+    "world of stepped mountains": {"tech_seed": 1, "land": 1.4},
+    "world of failed greenhouses": {"colony": 1, "liquid_cover": 0.02, "air_mass": 0.05},
+    "grid-cratered test world": {"tech_seed": 1, "craters": 0.8, "weight": 0.4},
+    "world with winter turned off": {"ice_caps": 0, "greenhouse": 3, "colony": 1}
+   }
+  },
+  {
+   "name": "Dead stars",
+   "formula": "COMPACT",
+   "set": {"kind": 0},
+   "items": {
+    "white dwarf": {},
+    "crystal white dwarf": {},
+    "white dwarf with a dirty surface": {},
+    "polluted magnetic white dwarf": {},
+    "arc-lamp blue white dwarf": {"heat": 120000, "mass": 0.9},
+    "yellowed white dwarf": {"heat": 5800, "crust_glow": 0},
+    "dark-poled white dwarf": {"field": 100000, "cap_size": 20, "dirt_bands": 0.2},
+    "planet-banded white dwarf": {"dirt_bands": 1, "disc": 0.6},
+    "half-and-half white dwarf": {"dirt_bands": 0.5, "field": 20000, "weight": 0.3},
+    "slow-ringing white dwarf": {"bursts": 0.6, "heat": 11500},
+    "near-limit heavy white dwarf": {"mass": 1.4, "heat": 60000, "weight": 0.4},
+    "white dwarf, new fire coat": {"gas_halo": 0.8, "bursts": 1},
+    "diamond-hearted dwarf with frost light": {"crystal": 1, "heat": 6000},
+    "red dwarf's last ember": {"heat": 4000, "mass": 0.5, "weight": 0.05}
+   }
+  },
+  {
+   "name": "Kind moons",
+   "formula": "PLANET",
+   "needs": "life 2, moon",
+   "set": {"radius": [0.3, 0.8], "tides": [0.4, 1]},
+   "items": {
+    "jungle moon, striped giant": {"liquid_cover": 0.6, "air_mass": 1.5},
+    "giant-following sea moon": {"liquid_cover": 0.8, "tide_lock": 1},
+    "prairie moon with long eclipses": {"liquid_cover": 0.3, "day": 120},
+    "giant-warmed moon": {"volcano": 0.6, "liquid_cover": 0.5},
+    "green shores, black volcanoes moon": {"volcano": 0.9, "rock_hue": 0.7},
+    "misty giant-rise moon": {"haze": 0.4, "air_mass": 2},
+    "small moon, last air": {"radius": 0.3, "air_mass": 0.2},
+    "moon alive giant-side": {"two_face": 0.8, "tide_lock": 1}
+   }
+  },
+  {
+   "name": "Young worlds",
+   "formula": "PLANET",
+   "needs": "young",
+   "set": {"age": [10000000, 400000000], "craters": [0.3, 1]},
+   "items": {
+    "soft red newborn world": {"volcano": 1, "liquid_cover": 0.3},
+    "stone-rain world": {"craters": 1, "haze": 0.6},
+    "world's first warm sea": {"liquid_cover": 0.9, "air_mass": 60, "greenhouse": 5},
+    "world in its own steam": {"air_mass": 90, "haze": 1},
+    "moon-forming hot-scarred world": {"cracks": 0.8, "two_face": 0.6},
+    "rock-tide young world": {"tides": 1, "volcano": 1, "day": 5},
+    "ice-like floating crust world": {"plate_count": 30, "plate_speed": 12},
+    "young iron ball, coat lost": {"iron": 0.8, "volcano": 0.5},
+    "black skin, bright rock sea": {"cracks": 0.7, "rock_hue": 0.6}
+   }
+  },
+  {
+   "name": "Old and dying worlds",
+   "formula": "PLANET",
+   "needs": "old",
+   "set": {"age": [8000000000.0, 12000000000.0]},
+   "items": {
+    "world leaking its last sea": {"liquid_cover": 0.05, "air_mass": 0.1},
+    "cold world whose heart stopped": {"volcano": 0, "plate_speed": 0, "craters": 0.6},
+    "rust plains, dry deltas world": {"rock_hue": 0.08, "liquid_cover": 0, "air_mass": 0.01},
+    "world awaiting a swelling star": {"greenhouse": 10, "liquid_cover": 0.2},
+    "rain-flattened ancient world": {"land": 0.2, "craters": 0},
+    "ruins-under-dunes world": {"tech_seed": 1, "liquid_cover": 0, "air_mass": 0.3},
+    "ice tomb world": {"ice_caps": 1, "air_mass": 0.0002},
+    "deep canyon last lakes": {"cracks": 0.9, "liquid_cover": 0.02},
+    "sunless world, frozen air": {"air_mass": 0.0001, "ice_caps": 1, "haze": 0},
+    "old world, warm secret": {"tides": 0.8, "ice_caps": 1, "volcano": 0.3}
+   }
+  },
+  {
+   "name": "Wandering worlds",
+   "formula": "PLANET",
+   "needs": "deep space",
+   "set": {"tide_lock": 0, "haze": [0, 0.3]},
+   "items": {
+    "starless world of black ice": {"ice_caps": 1, "craters": 0.4, "air_mass": 0.0001},
+    "thick-air starless warm world": {"air_mass": 90, "greenhouse": 100, "liquid_cover": 0.6, "weight": 0.5},
+    "volcano-lit starless world": {"volcano": 1, "cracks": 0.6},
+    "wanderer of frozen cities": {"tech_seed": 1, "ice_caps": 1, "weight": 0.2},
+    "wanderer with glowing seas": {"liquid_cover": 0.7, "air_mass": 60, "life_seed": 1, "weight": 0.3},
+    "wanderer with sun scars": {"two_face": 0.7, "craters": 0.7}
+   }
+  },
+  {
+   "name": "Worlds locked to their star",
+   "formula": "PLANET",
+   "needs": "planet",
+   "set": {"tide_lock": [0.95, 1], "two_face": [0.4, 1]},
+   "items": {
+    "red bull's eye world": {"rock_hue": 0.05, "liquid_cover": 0.1},
+    "ice behind, desert before": {"ice_caps": 0.9, "liquid_cover": 0.2},
+    "one-storm noon world": {"air_mass": 3, "liquid_cover": 0.9},
+    "dusk-ring river world": {"liquid_cover": 0.15, "land": 0.6},
+    "night-to-day wind world": {"air_mass": 5, "haze": 0.2},
+    "glacier-fed evening land world": {"ice_caps": 1, "liquid_cover": 0.25},
+    "crescent of cities world": {"tech_seed": 1, "colony": 1, "weight": 0.4},
+    "melted noon, frozen midnight": {"volcano": 0.6, "liquid_cover": 0.4, "ice_caps": 1}
+   }
+  },
+  {
+   "name": "Worlds after the builders",
+   "formula": "PLANET",
+   "needs": "ruin",
+   "set": {"tech_seed": [0.9, 1]},
+   "items": {
+    "world whose jungle ate ports": {"life_seed": 1, "liquid_cover": 0.6},
+    "dead lights, blowing sand": {"liquid_cover": 0.02, "haze": 0.4},
+    "green-fog poisoned world": {"haze": 0.8, "greenhouse": 20},
+    "rust sea world": {"rock_hue": 0.07, "iron": 0.8, "liquid_cover": 0.3},
+    "weapon-frozen world": {"ice_caps": 1, "haze": 0.6, "weight": 0.4},
+    "glass-spotted city world": {"craters": 0.4, "haze": 0.2, "weight": 0.4},
+    "fallen sky ring world": {"cracks": 0.3, "land": 0.6},
+    "silent world, bridges whole": {"liquid_cover": 0.5, "craters": 0},
+    "last-beacon tower world": {"air_mass": 0.3, "weight": 0.3},
+    "grass-cutting machine world": {"life_seed": 1, "liquid_cover": 0.4, "weight": 0.3},
+    "air-stripped fuel world": {"air_mass": 0.0001, "liquid_cover": 0, "weight": 0.4}
+   }
+  },
+  {
+   "name": "Shaped worlds",
+   "formula": "ODDWORLD",
+   "items": {
+    "ring world, inner sea": {"form": 1, "hole": 0.3, "liquid": 0.7, "air": 0.5, "weight": 0.15},
+    "cube world, icy corners": {"form": 3, "corner": 12, "liquid": 0.5, "weight": 0.12},
+    "pebble-flat, knife-edge world": {"form": 0, "flat": 1, "spin_time": 0.8, "weight": 0.4},
+    "hollow world, warm windows": {"form": 2, "open_size": 0.4, "inner_light": 0.8, "weight": 0.2},
+    "plate-stack world": {"form": 5, "layers": 5, "gap": 0.15, "weight": 0.12},
+    "seven fused balls world": {"form": 4, "parts": 7, "neck": 0.4, "weight": 0.4},
+    "shell world, inner sea": {"form": 2, "wall": 0.05, "liquid": 0.8, "inner_light": 1, "weight": 0.12},
+    "tail-biting snake world": {"form": 1, "hole": 0.15, "breath": 0.04, "veins": 0.6, "weight": 0.04},
+    "peanut world, forest bridge": {"form": 4, "parts": 2, "neck": 0.5, "air": 0.5},
+    "world like a cut gem": {"faces": 1, "soft": 0, "cells": 5, "clear": 0.4, "weight": 0.2, "form": 3},
+    "honeycomb lake world": {"cells": 25, "rough": 0.1, "liquid": 0.7, "soft": 0.1, "weight": 0.2, "form": 2},
+    "foam world, mostly holes": {"form": 2, "layers": 8, "gap": 0.2, "rough": 0.2, "weight": 0.2},
+    "shaggy black glass world": {"hair": 0.3, "clear": 0.3, "weight": 0.15},
+    "overlapping scale world": {"cells": 40, "soft": 0.3, "hair": 0.05, "weight": 0.15, "form": 5},
+    "pumpkin-ribbed world": {"form": 0, "flat": 0.3, "rough": 0.15, "cells": 0, "weight": 0.3},
+    "open-sided clockwork world": {"machine": 1, "form": 2, "open_size": 0.5, "weight": 0.12},
+    "metal bell world": {"form": 2, "wall": 0.02, "open_size": 0.5, "clear": 0, "weight": 0.08},
+    "clear world, dark contents": {"clear": 1, "inner_light": 0.2, "layers": 3, "weight": 0.15, "form": 2}
+   }
+  },
+  {
+   "name": "Worlds that live",
+   "formula": "ODDWORLD",
+   "needs": "life 5",
+   "set": {"breath": [0.01, 0.1], "veins": [0.4, 1], "breath_time": [2000, 10000000]},
+   "items": {
+    "world with a slow heartbeat": {"pulse": 1, "inner_hue": 0.03, "weight": 0.15},
+    "sleeping world that turns": {"breath": 0.03, "spin_time": 300, "weight": 0.08},
+    "scar-hided old world": {"rough": 0.15, "hair": 0.1, "weight": 0.12},
+    "egg world, moving shadow": {"form": 2, "clear": 0.6, "inner_light": 0.6, "moonlet_inside": 1, "weight": 0.08},
+    "world that greets ships": {"glow": 1, "pulse": 0.3, "weight": 0.1},
+    "ocean-mouthed world": {"form": 2, "open_size": 0.3, "liquid": 0.8, "weight": 0.06},
+    "curled six-limbed world": {"form": 4, "parts": 6, "neck": 0.4, "weight": 0.06},
+    "world of pointing forests": {"hair": 0.25, "cells": 0, "air": 0.6, "weight": 0.12},
+    "living world's shed husk": {"form": 2, "wall": 0.01, "pulse": 0, "clear": 0.5, "weight": 0.08},
+    "one-mind, blue-nerve world": {"veins": 1, "inner_hue": 0.62, "glow": 0.6, "pulse": 1, "weight": 0.12}
+   }
+  },
+  {
+   "name": "Broken worlds",
+   "formula": "BREAKUP",
+   "items": {
+    "bitten world, bare core": {"bite": 0.6, "core_show": 1, "inner_heat": 4000},
+    "rock world just hit": {"hit_size": 0.4, "splash": 1, "open": 0, "weight": 0.2},
+    "orange-sliced world": {"pieces": 8, "open": 0.5, "tumble": 0},
+    "cracked world, flooded cracks": {"crack_width": 0.06, "open": 0.05, "sea_left": 1},
+    "cable-netted broken world": {"chains": 1, "pieces": 20, "open": 0.4, "weight": 0.12},
+    "island pieces, shared cloud": {"air_left": 1, "open": 0.4, "pieces": 30, "weight": 0.2},
+    "world that hatched": {"pieces": 6, "open": 1.2, "core_show": 0, "weight": 0.08},
+    "inner-city shell half": {"lights_left": 1, "bite": 0.7, "cut_flat": 1, "weight": 0.1},
+    "crust-eating burning edge": {"melt": 1, "crack_width": 0.08, "open": 0},
+    "heap of fallen moons": {"heal": 0.6, "pieces": 9, "open": 0.1},
+    "frozen rock-crown splash": {"splash": 1, "melt": 0, "hit_size": 0.6, "inner_heat": 200},
+    "light-leaking rubble ball": {"open": 0.1, "pieces": 400, "inner_heat": 2500},
+    "world beside its cloud ocean": {"sea_left": 1, "ice": 0.6, "gas_tail": 1, "weight": 0.2},
+    "red pearl core in dust": {"core_show": 1, "dust": 1, "open": 3},
+    "two crusts folded together": {"hit_size": 1, "heal": 0.7, "melt": 0.3},
+    "ruler-split dead world": {"cut_flat": 1, "pieces": 2, "open": 0.2, "weight": 0.15}
+   }
+  },
+  {
+   "name": "Oceans of the globe",
+   "formula": "SEA",
+   "needs": "planet",
+   "set": {"size": [0.4, 1.5]},
+   "items": {
+    "ocean, one green spiral": {"bloom": 1, "gyres": 1, "bloom_hue": 0.4},
+    "ocean with a warm river": {"stream": 1, "stream_wave": 1},
+    "hammered-tin shining ocean": {"glint": 1, "rough": 0.4},
+    "violet ocean, salt coasts": {"hue": 0.82, "salt_rim": 1},
+    "red ocean of tiny life": {"bloom": 1, "bloom_hue": 0.05, "clear": 0.1},
+    "night-lit curling ocean": {"night_glow": 1, "eddies": 1},
+    "mid-fault ocean": {"ridge_line": 1, "smoke": 0.6},
+    "ocean dotted with ring reefs": {"islands": 80, "island_form": 3, "reefs": 1},
+    "methane ocean smooth as oil": {"liquid": 1, "heat": 95, "rough": 0.02},
+    "ammonia ocean in thin mist": {"liquid": 2, "heat": 220, "hue": 0.55},
+    "acid ocean in lemon yellow": {"liquid": 3, "hue": 0.25, "heat": 320},
+    "magma ocean, black rafts": {"liquid": 5, "heat": 1450, "ice": 0.5, "floes": 1},
+    "frozen ocean, lightning leads": {"ice": 1, "crack": 0.01},
+    "half-ice sunlit ocean": {"ice": 0.5, "floes": 1, "glint": 0.8},
+    "ocean carpeted with weed": {"weed": 1, "bloom_hue": 0.3},
+    "landless world current": {"stream": 1, "islands": 0, "eddies": 0.8},
+    "moon-pulled ocean, bare floor": {"tide_bulge": 1, "mud": 0.7, "weight": 0.4},
+    "windy world's foam ocean": {"froth": 1, "clear": 0.05},
+    "sulphur ocean red at noon": {"liquid": 4, "heat": 480, "hue": 0.06},
+    "tar ocean, bright rock": {"liquid": 6, "clear": 0.02},
+    "glass-clear ocean over white sand": {"clear": 1, "basin": 0.2, "shallow_hue": 0.5},
+    "impact-shaped ocean": {"oval": 0.1, "trench": 0, "shelf_wide": 0.05},
+    "slow black whirl ocean": {"whirl": 1, "gyres": 1, "weight": 0.3},
+    "drowned city-line ocean": {"wrecks": 1, "clear": 0.8, "shelf_wide": 0.6, "weight": 0.3}
+   }
+  },
+  {
+   "name": "Great lands of a globe",
+   "formula": "TERRAIN",
+   "needs": "planet",
+   "set": {"size": [0.5, 2]},
+   "items": {
+    "lake-hearted single land": {"ridge": 0.3, "erosion": 4, "lift": 0.1},
+    "puzzle-piece land pair": {"warp": 0.6, "stretch": 2},
+    "world-girdling mountains": {"ridge": 1, "stretch": 4, "relief": 0.08},
+    "above-cloud highland": {"lift": 0.5, "terrace_mix": 0.7, "terraces": 3},
+    "low half, high half": {"lift": 0.3, "power": 0.6, "ridge": 0},
+    "wrinkled plain like old skin": {"ridge": 0.8, "relief": 0.02, "octaves": 12},
+    "flood-combed land": {"stretch": 4, "erosion": 8, "gullies": 1},
+    "hills swirled round hidden mass": {"warp": 0.8, "ridge": 0.6},
+    "striped lowland of tilted layers": {"layers": 40, "layer_tilt": 40, "layer_contrast": 1},
+    "smooth ice-worn shield of rock": {"polish": 1, "relief": 0.01, "soil": 0},
+    "fallen-ground block maze": {"terraces": 4, "terrace_mix": 1, "gullies": 0.8},
+    "land like a crumpled sheet": {"ridge": 0.9, "warp": 0.5, "relief": 0.12},
+    "hemisphere-wide white plain": {"relief": 0.01, "scree": 0, "boulders": 0},
+    "pole-to-pole rock spine": {"ridge": 1, "stretch": 4, "direction": 90}
+   }
+  },
+  {
+   "name": "Great wounds and rifts",
+   "formula": "RIFT",
+   "items": {
+    "world-bending canyon": {"length": 3, "depth": 0.6, "layers": 20},
+    "rift of long lakes": {"river": 1, "floor_width": 0.6, "parallel": 2},
+    "glowing crack, dark half": {"glow": 1, "depth": 1.5},
+    "double-ridged ice shell": {"parallel": 2, "throw": 0.2, "layer_hue": 0.05},
+    "blister-born crack fan": {"forks": 5, "parallel": 12},
+    "rift parting two lands": {"width": 0.4, "throw": 0.5, "bridges": 0},
+    "land-wide fault stairs": {"parallel": 20, "throw": 0.5},
+    "cooling world's wrinkle cliff": {"throw": 0.4, "width": 0.02, "depth": 0.5},
+    "tiger stripes with steam": {"parallel": 5, "mist": 1, "width": 0.02},
+    "unexplained black canal web": {"forks": 3, "meander": 0, "fork_angle": 60, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Ice faces of a globe",
+   "formula": "ICE",
+   "needs": "cold or ice",
+   "items": {
+    "spiral-troughed polar cap": {"bands": 30, "bow": 2},
+    "round-holed dry ice cap": {"snow": 0.8, "melt_pools": 1, "salt_hue": 0.1},
+    "ice shell with rust freckles": {"salt_hue": 0.06, "crack_gap": 0.05, "flat_top": 1},
+    "refrozen raft chaos land": {"rubble": 1, "crack_gap": 0.1, "cuts": 30},
+    "heart of clean nitrogen ice": {"snow": 1, "crack_gap": 0.15, "blue": 0.1},
+    "river-topped blue ice sheet": {"melt_channels": 1, "blue": 1},
+    "straight-walled ice sheet": {"flat_top": 1, "undercut": 0.2},
+    "dust-year striped ice cap": {"bands": 60, "bow": 0},
+    "ice sheet, warm black spot": {"vents": 1, "melt_pools": 0.6, "weight": 0.5},
+    "ice net lit below": {"crack_width": 0.05, "vents": 1, "blue": 1, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Night sides",
+   "formula": "CITY",
+   "needs": "tech 4, night",
+   "set": {"size": [0.5, 3], "people": [10000000, 100000000], "lights": [0.8, 1]},
+   "items": {
+    "gold light web, dark continent": {"pattern": 2, "light_hue": 0.14},
+    "coast drawn by lamps alone": {"water_front": 1, "centres": 9, "pattern": 3},
+    "whole-night-side city": {"core": 0.6, "high": 400, "order": 0.6, "pattern": 2},
+    "lights in perfect squares": {"pattern": 0, "order": 1, "block": 400},
+    "blue lamps under ice": {"dome": 1, "light_hue": 0.62},
+    "light veins along rivers": {"canals": 1, "pattern": 3, "light_hue": 0.2},
+    "night side, one dark zone": {"ruin": 0.3, "centres": 6},
+    "midnight lamps dying in waves": {"traffic": 0.2, "centres": 9, "weight": 0.5},
+    "red forge lights, dead sea": {"factories": 0.5, "smoke": 1, "light_hue": 0.04},
+    "floating lamps, landless world": {"float": 1, "water_front": 1, "light_hue": 0.4}
+   }
+  },
+  {
+   "name": "Living skins",
+   "formula": "MAT",
+   "needs": "life 3, planet",
+   "set": {"size": [0.5, 3]},
+   "items": {
+    "half-world moss coat": {"patches": 1, "thick": 0.005, "stars": 1, "weight": 0.4},
+    "pole-to-pole slime net": {"net": 1, "net_width": 0.01, "wet": 1, "weight": 0.3},
+    "land-wide lichen rings": {"rings": 10, "patches": 9, "crust": 1, "weight": 0.4},
+    "night-half glowing mould": {"glow": 1, "glow_pulse": 0.1, "weight": 0.3},
+    "river-stopped purple crust": {"wall_line": 1, "hue": 0.83, "weight": 0.4},
+    "one plant, one world": {"patches": 1, "lobes": 40, "lobe": 0.6, "weight": 0.15},
+    "skin healing round cities": {"net": 0.6, "edge_hue": 0.97, "weight": 0.1}
+   }
+  },
+  {
+   "name": "Great storms",
+   "formula": "STORM",
+   "needs": "wind",
+   "items": {
+    "hurricane that covers a hemisphere": {"size": 1.2, "arms": 6, "rain": 1},
+    "storm, sea-wide eye": {"eye": 0.3, "wall_steep": 1},
+    "dust storm seen from space": {"dust": 1, "size": 1.5, "hue": 0.1},
+    "equator-facing twin hurricanes": {"vortices": 2, "arms": 4},
+    "cold-tailed comma storm": {"arms": 1, "arm_gap": 0.5, "twist": 8},
+    "nine-armed white cyclone": {"arms": 9, "arm_gap": 0.3},
+    "black storm full of light": {"dark": 1, "lightning": 1},
+    "lemon and tar sulphur storm": {"hue": 0.2, "dark": 0.5},
+    "storm fixed at noon": {"travel": 0, "life_time": 1000000, "size": 0.8},
+    "six-corner jet stream": {"corners": 6, "twist": 0},
+    "parent storm and brood": {"vortices": 8, "size": 1},
+    "dark wanderer's ice-needle storm": {"hail": 1, "hue": 0.6, "weight": 0.5},
+    "storm with blue sea hole": {"eye": 0.15, "hue": 0.65, "wall_steep": 0.9},
+    "pink storm of living dust": {"dust": 0.7, "hue": 0.97, "weight": 0.2},
+    "hook-shaped storm": {"arms": 1, "twist": 3, "sway": 0.4},
+    "drying world's last storm": {"size": 0.4, "dust": 0.6, "rain": 0.2}
+   }
+  },
+  {
+   "name": "Cloud coats",
+   "formula": "CLOUD",
+   "needs": "thick air or planet",
+   "set": {"size": [0.3, 2]},
+   "items": {
+    "fast world's cloud bands": {"streets": 1, "wind": 120},
+    "unbroken cream cloud deck": {"cover": 1, "layer": 1, "hue": 0.17},
+    "globe-wide forked cloud": {"shear": 1, "wind": 100, "hue": 0.2, "weight": 0.5},
+    "cloud pores like orange skin": {"cells": 1, "cover": 0.8},
+    "sea world cloud lace": {"cover": 0.4, "eat": 0.8},
+    "dusk line cloud wall": {"heap": 1, "thick": 0.1, "cover": 0.6},
+    "one-way feather clouds": {"waves": 0.6, "density": 0.05, "streets": 0.6},
+    "clear eye, cold land": {"cover": 0.5, "cells": 0.2},
+    "red-lit cloud deck": {"glow": 1, "hue": 0.05},
+    "plankton-fed green cloud coat": {"hue": 0.4, "chroma": 0.12, "weight": 0.3},
+    "clouds that only follow mountains": {"ground_hug": 1, "waves": 1},
+    "ploughed-field cloud rows": {"streets": 1, "street_gap": 0.05},
+    "double deck, clear between": {"layer": 1, "lens_stack": 2, "cover": 0.9},
+    "after-sunset ice clouds": {"base_height": 60, "density": 0.03, "hue": 0.65}
+   }
+  },
+  {
+   "name": "Lights of a globe",
+   "formula": "SKYGLOW",
+   "items": {
+    "green crown at each pole": {"curtain_count": 6, "oxygen": 1, "tall": 200},
+    "all-night aurora": {"curtain_count": 12, "power": 1, "fold": 1},
+    "old field's patchwork auroras": {"curtain_count": 9, "tall": 100, "power": 0.4},
+    "poleless world's aurora": {"move": 1, "fold": 0.2, "exotic": 0.6, "weight": 0.4},
+    "thin blue air line": {"gas": 1, "haze": 0.1},
+    "pastel three-layer haze": {"haze": 2, "absorb": 0.3, "waves": 0.6},
+    "smog world's orange limb": {"haze": 3, "absorb": 1, "absorb_hue": 0.62},
+    "two-sun, two-colour dawn": {"suns": 2, "gas": 2},
+    "storm-rippled green airglow": {"airglow": 1, "waves": 1},
+    "night of a hundred meteors": {"meteors": 100, "gas": 0.5},
+    "ring-lit false dusk": {"ring_shadow": 0.5, "airglow": 0.3, "haze": 0.5},
+    "dust world's blue sunset": {"gas": 0.2, "haze": 1.5, "haze_size": 1.5},
+    "violet aurora with sharp rays": {"nitrogen": 1, "oxygen": 0.1, "rays": 200},
+    "red oxygen glow, dead sea": {"oxygen": 1, "tall": 500, "curtain_count": 2}
+   }
+  },
+  {
+   "name": "Works",
+   "formula": "MEGA",
+   "needs": "tech 4",
+   "items": {
+    "world-waist hoop": {"form": 0, "size": 1.5, "width": 0.005},
+    "spin-leaning lift tower": {"form": 3, "width": 0.005, "repeat": 1},
+    "half moon of docks": {"form": 0, "built": 0.5, "traffic": 0.7},
+    "roof over one hemisphere": {"form": 2, "built": 0.5, "window_part": 0.6},
+    "sun lamp, starless world": {"form": 1, "symmetry": 1, "light": 1, "light_hue": 0.16, "weight": 0.3},
+    "steel-gridded hollow moon": {"form": 2, "metal": 1, "split": 0.5},
+    "drum with six seas inside": {"form": 7, "width": 0.4, "garden_part": 0.4, "spin_gravity": 1},
+    "spear of a ship catcher": {"form": 3, "spokes": 8, "metal": 1},
+    "bridge joining broken halves": {"form": 4, "repeat": 9, "weight": 0.15},
+    "orbital greenhouse belt": {"form": 0, "garden_part": 0.5, "window_part": 0.6, "light_hue": 0.95},
+    "air-high wind mill": {"form": 3, "spokes": 3, "wear": 0.4, "weight": 0.3},
+    "moon turned to a lamp": {"form": 2, "built": 1, "light": 1, "weight": 0.3},
+    "hot world's parasol fleet": {"form": 1, "repeat": 64, "cover": 0.4},
+    "tugboats round a captured moon": {"form": 1, "panels": 40, "traffic": 1}
+   }
+  },
+  {
+   "name": "Works in ruin",
+   "formula": "MEGA",
+   "needs": "ruin",
+   "set": {"damage": [0.4, 1], "wear": [0.6, 1], "light": [0, 0.05], "traffic": 0},
+   "items": {
+    "hoop fallen in an arc": {"form": 0, "size": 1.2},
+    "lift stump, cable coils": {"form": 3, "width": 0.02},
+    "star-holed roof": {"form": 2, "built": 0.7, "window_part": 0.4},
+    "half drum, frozen sea": {"form": 7, "width": 0.4, "garden_part": 0.3},
+    "sun lamp gone red": {"form": 1, "symmetry": 1, "heat_glow": 0.2, "light_hue": 0.03, "weight": 0.4},
+    "machine moon, lid off": {"form": 2, "metal": 1, "built": 0.5},
+    "parasols that turned edge-on": {"form": 1, "repeat": 40, "cover": 0.02},
+    "wheel with three spokes left": {"form": 0, "spokes": 3},
+    "bridge torn by two worlds": {"form": 4, "built": 0.5, "weight": 0.3}
+   }
+  },
+  {
+   "name": "Drifters of the void",
+   "formula": "VOIDLIFE",
+   "needs": "deep space or planet",
+   "items": {
+    "dark-side sleeping sail": {"form": 0, "curl": 0.6, "sheen": 0},
+    "air-dipping bell": {"form": 3, "tendrils": 60, "tendril_length": 6},
+    "net over a small moon": {"form": 1, "anchor": 1, "wound": 0.2},
+    "ring dust sweeping fan": {"form": 6, "dust_catch": 1},
+    "slow-lit void pearl": {"form": 5, "signal": 1, "see_through": 0.4},
+    "lone tree on a comet": {"form": 2, "anchor": 1, "levels": 6},
+    "old thread and ice tangle": {"form": 4, "colony": 20, "ice_crust": 1},
+    "calf of a void bell": {"form": 3, "size": 0.3, "see_through": 0.9},
+    "disc herd tilting together": {"form": 0, "colony": 60, "billow": 0.1},
+    "pole-waiting red web": {"form": 1, "hue": 0.05, "holes": 0.6},
+    "fan with eyes of ice": {"form": 6, "ice_crust": 0.5, "holes": 0.7, "weight": 0.5},
+    "ice-coated ancient seed pod": {"form": 5, "dead": 0, "curl": 1, "ice_crust": 1, "weight": 0.2},
+    "torn bell feeding small sails": {"form": 3, "wound": 1, "riders": 1},
+    "coast-edged leaf": {"form": 0, "ragged": 1, "hue": 0.38}
+   }
+  },
+  {
+   "name": "Sky beasts of giants",
+   "formula": "FLOATER",
+   "needs": "life 3, gas giant, thick air",
+   "items": {
+    "balloon herd-mother with her young": {"bags": 9, "bag_tall": 0.8, "weight": 0.5},
+    "cloud-belt filter curtain": {"filter": 1, "tentacles": 200, "bags": 6},
+    "raft with own weather": {"bag_tall": 0.3, "riders": 1, "plants_on_top": 1, "weight": 0.5},
+    "glass bell with red organs": {"see_through": 0.95, "organs_visible": 1, "rim_hue": 0.05},
+    "storm rider with eight sails": {"sails": 8, "sail_size": 2, "drift": 30},
+    "black bag, lit rows": {"glow": 1, "glow_wave": 3, "see_through": 0},
+    "living chain round a storm": {"colony": 60, "anchor": 0, "bob": 0.3, "weight": 0.3},
+    "great-mouthed gas whale": {"mouth": 0.6, "filter": 1, "eyes": 2, "bag_tall": 0.4},
+    "bag rooted in warmth": {"anchor": 1, "tentacle_length": 8},
+    "year-long falling dead bag": {"pulse": 0.01, "skin_thin": 1, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Arcs of rings",
+   "formula": "DISC",
+   "needs": "planet",
+   "set": {"outer": [0.5, 3]},
+   "items": {
+    "ring edge peak shadows": {"clumps": 0.8, "thick": 0.001},
+    "moonlet wake like two feathers": {"shepherds": 1, "clump_count": 1, "arms": 2},
+    "thread ring in a gap": {"gaps": 1, "gap_width": 0.15, "shepherds": 2},
+    "ring of touching stones": {"clumps": 1, "stone_size": 10},
+    "backlit ring smoke": {"forward": 3, "opacity": 0.01, "stone_size": 1e-05},
+    "moon-stirred ring knots": {"clumps": 0.9, "clump_count": 5},
+    "corrugated ring wave": {"warp": 0.3, "gaps": 20},
+    "splash glass hoop": {"stone_size": 0.01, "forward": 3, "ice": 0},
+    "row of ice moonlets": {"clump_count": 6, "stone_size": 10000, "ice": 1},
+    "soot ring, white lip": {"opacity": 4, "ice": 0.1, "heat_inner": 300}
+   }
+  },
+  {
+   "name": "Shadows and hoops of light",
+   "formula": "ECLIPSE",
+   "items": {
+    "night world's dawn ring": {"front_air": 1, "air_hue": 0.08, "front_size": 4},
+    "moon fitting its star": {"front_size": 1, "corona": 1, "beads": 1},
+    "moon shadow crossing seas": {"shadow_length": 30, "speed": 5, "front_size": 0.9},
+    "square shadow, round world": {"body_shape": 1, "shadow_length": 10, "weight": 0.2},
+    "smoky limb, blue above": {"front_air": 1, "air_hue": 0.63, "air_high": 0.08},
+    "two moon shadows that cross": {"fronts": 2, "front_size": 0.4, "shadow_length": 40},
+    "star through broken world": {"front_rough": 0.05, "fronts": 4, "front_size": 1.5, "weight": 0.3},
+    "city world eclipsing its sun": {"night_lights": 1, "front_size": 3},
+    "crown with loops like handles": {"loops": 6, "corona": 1, "front_size": 1.04},
+    "one ray through ring gap": {"front_ring": 1, "ring_tilt": 4, "shadow_dust": 0.7}
+   }
+  },
+  {
+   "name": "Volcano lands of a globe",
+   "formula": "VOLCANO",
+   "needs": "planet",
+   "items": {
+    "quarter-world volcano": {"radius": 1.3, "height": 0.03, "slope_power": 1},
+    "three shields in line": {"vents": 3, "vent_spread": 0.8, "height": 0.05},
+    "black-skinned lava pan": {"lava_lake": 1, "caldera": 0.5, "height": 0.02},
+    "red plume, yellow snow moon": {"sulphur": 1, "activity": 1, "heat": 1500},
+    "thousand small cones": {"vents": 12, "vent_spread": 0.8, "height": 0.02},
+    "tree-ring old flows": {"flows": 40, "growth_age": 1, "activity": 0},
+    "black-sky ice volcano": {"heat": 200, "smoke": 0, "broken_side": 0.3},
+    "sea inside a collapsed giant": {"caldera": 0.5, "caldera_depth": 0.3, "activity": 0}
+   }
+  },
+  {
+   "name": "Great scars",
+   "formula": "CRATER",
+   "items": {
+    "bull's-eye basin with four rings": {"peak_ring": 1, "terraces": 8, "depth": 0.05, "fill_kind": 2},
+    "far-seen young ray crater": {"ray": 1, "ray_count": 40, "wear": 0, "fill_kind": 5},
+    "basin flooded with black lava": {"fill": 0.9, "fill_kind": 2, "wear": 0.4},
+    "near moon-wide crater": {"radius": 1.4, "depth": 0.2, "peak": 0.2, "fill_kind": 5},
+    "grazing hit's long scar": {"oval": 0.6, "twins": 3, "fill_kind": 5},
+    "ghost basin under younger craters": {"wear": 0.95, "small_craters": 200, "fill_kind": 5},
+    "hexagon crater with straight walls": {"corners": 6, "terraces": 5, "fill_kind": 5},
+    "basin with far-side hills": {"rim": 0.12, "ragged": 0.15, "fill_kind": 5}
+   }
+  },
+  {
+   "name": "Plumes above worlds",
+   "formula": "PLUME",
+   "items": {
+    "geyser curtain along one crack": {"jets": 12, "fan": 20, "droplets": 1, "heat": 250},
+    "fireball over an ocean": {"mushroom": 1, "sparks": 1, "heat": 6000, "ground_glow": 1},
+    "red-footed umbrella plume": {"mushroom": 1, "fall": 1, "ground_glow": 0.8, "hue": 0.05},
+    "burning continent's smoke": {"smoke": 1, "wind": 1, "ash": 0.8, "open": 0.5},
+    "flare-torn air": {"wind": 1, "speed": 50000, "hue": 0.65},
+    "fallen moon's steam ring": {"fan": 180, "droplets": 1, "base": 0.4, "weight": 0.3},
+    "leaving people's launch smoke": {"jets": 12, "smoke_light": 1, "heat": 3000, "weight": 0.3},
+    "water jet snowing in orbit": {"droplets": 1, "fall": 0.8, "heat": 280}
+   }
+  },
+  {
+   "name": "Traffic round a world",
+   "formula": "SWARM",
+   "needs": "tech 4 or ruin",
+   "items": {
+    "star-hiding scrap shell": {"kind": 4, "form": 5, "count": 100000000},
+    "light beads on orbits": {"kind": 2, "form": 5, "lights": 1, "lanes": 24},
+    "pole-lighting mirror ring": {"kind": 3, "form": 1, "order": 1},
+    "landing fleet like falling seeds": {"kind": 2, "form": 4, "trails": 1, "speed": 8},
+    "ships queued, dead harbour": {"kind": 4, "form": 2, "order": 1, "lights": 0, "weight": 0.4},
+    "thin-air kite cloud": {"kind": 3, "form": 3, "bend": 0.8, "weight": 0.4},
+    "burning rain of old satellites": {"kind": 4, "trails": 1, "collisions": 0.8, "form": 2},
+    "army of handmade moons": {"kind": 3, "form": 5, "unit": 0.02, "count": 60, "weight": 0.3},
+    "two shoals crossing": {"kind": 5, "two_way": 1, "form": 2},
+    "lamps for the dead": {"kind": 2, "light_hue": 0.12, "lights": 1, "speed": 0.1, "weight": 0.3, "form": 2}
+   }
+  },
+  {
+   "name": "Ships and stations",
+   "formula": "STATION",
+   "needs": "tech 4",
+   "items": {
+    "one-axle wheel town": {"wheel": 4, "spokes": 8},
+    "hundred-pier thorn port": {"docks": 24, "trusses": 30, "antennas": 20},
+    "forested drum, small rain": {"drum": 1, "gardens": 1, "windows": 0.8},
+    "moonlet hollowed to a hotel": {"rock_base": 1, "windows": 1, "drum": 0.5},
+    "bare frame awaiting walls": {"trusses": 30, "windows": 0, "light": 0.2},
+    "prison with one door": {"docks": 1, "windows": 0.05, "drum": 1, "weight": 0.4},
+    "silent yard, half-eaten ship": {"damage": 0.7, "ships_near": 3, "odd_parts": 6},
+    "gold-roofed temple station": {"symmetry": 8, "metal_hue": 0.15, "light_hue": 0.12, "weight": 0.5}
+   }
+  },
+  {
+   "name": "Ships larger than cities",
+   "formula": "SHIP",
+   "needs": "tech 5",
+   "set": {"length": [0.3, 0.6]},
+   "items": {
+    "ark with glassed world": {"gas_bag": 0, "windows": 1, "wide": 0.6, "spin_ring": 1, "weight": 0.2},
+    "slow people's light-sail ship": {"light_sail": 1, "masts": 6, "weight": 0.3},
+    "wreck that became a moon": {"wreck": 1, "wear": 1, "weight": 0.2},
+    "grown ship with heartbeat": {"organic": 1, "windows": 0, "weight": 0.12},
+    "black wedge with no lights": {"nose": 0.1, "windows": 0, "guns": 40, "weight": 0.15}
+   }
+  },
+  {
+   "name": "Marks on worlds",
+   "formula": "GLYPH",
+   "needs": "tech 4",
+   "items": {
+    "white-stone eye": {"picture": 1, "ink_hue": 0.2, "weight": 0.3, "kind": 4},
+    "land-wide ditch spiral": {"symmetry": 1, "curves": 1, "depth": 0.2, "weight": 0.4, "kind": 4},
+    "sign page in salt": {"kind": 0, "lines": 40, "glow": 0, "weight": 0.3},
+    "star map moon": {"dots": 1, "picture": 0.6, "weight": 0.2, "kind": 5},
+    "dead port warning lines": {"border": 1, "ink_hue": 0.05, "wear": 0.4, "weight": 0.3, "kind": 0}
+   }
+  },
+  {
+   "name": "Tails and comas",
+   "formula": "TAIL",
+   "items": {
+    "ice dwarf's summer tail": {"gas": 1, "jets": 8, "core": 0.05},
+    "sea-glass green coma": {"gas_hue": 0.45, "head_size": 0.3},
+    "crumbling world, dust horns": {"dust": 1, "rays": 2, "dust_hue": 0.08},
+    "torn flag of air": {"gas": 1, "wave": 0.2, "rays": 6},
+    "fresh comet, stone skirt": {"fragments": 20, "fragment_gap": 0.02, "dust": 0.3},
+    "blue-gas breathing moon": {"gas_hue": 0.65, "jets": 3, "core": 0.04}
+   }
+  },
+  {
+   "name": "Hard to recognise",
+   "formula": "CLOUD",
+   "needs": "life 3",
+   "set": {"size": [0.3, 1.2], "weight": 0.2},
+   "items": {
+    "cloud deck opening above ships": {"cover": 0.7, "cells": 0.3, "weight": 0.06},
+    "cloud land against the wind": {"heap": 0.6, "wind": 0, "weight": 0.08},
+    "fog older than cities": {"ground_hug": 1, "density": 3, "weight": 0.06},
+    "two clouds never mixing": {"shear": 1, "layer": 0.5, "weight": 0.06}
+   }
+  }
+ ]
+}

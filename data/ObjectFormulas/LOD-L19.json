@@ -1,0 +1,153 @@
+{
+ "lod": 19,
+ "formulas": {
+  "GATHER": {
+   "about": "A scene: many persons, their things and their lights, round one centre of interest.",
+   "family": "Works of thinking beings",
+   "math": [
+    "centre    the focus: fire, stage, dead beast, ship, grave, well, or nothing (they wait)",
+    "person i  place by form:  ring: r = ring · (1 + row · 0.08), φ = i · 137.5°;   line: along a path, gap;",
+    "          crowd: blue noise with density e^(−d / reach);   two sides: mirror, face to face",
+    "face      look at the focus;  (1 − order) turns some of them to a neighbour",
+    "act       pose from a table (stand, sit, dance, carry, pull, fight, kneel), phase = beat · t − d / wave",
+    "things    tents, carts, boats, tables: 1 for each `share` persons, in a ring outside the crowd",
+    "light     torches or lamps with chance lamps;  smoke by PLUME at fires;  tracks on the ground by age"
+   ],
+   "inputs": {
+    "size": [0.3, 3, "of LOD log"],
+    "people": [3, 5000, "n log"],
+    "form": [0, 3, "n"],
+    "ring": [0, 1, ""],
+    "rows": [1, 20, "n"],
+    "order": [0, 1, ""],
+    "focus_size": [0, 0.6, ""],
+    "focus_height": [0, 1, ""],
+    "focus_fire": [0, 1, ""],
+    "dance": [0, 1, ""],
+    "beat": [0, 3, "Hz"],
+    "wave": [0, 1, ""],
+    "march": [0, 3, "m/s"],
+    "carry": [0, 1, ""],
+    "fight": [0, 1, ""],
+    "kneel": [0, 1, ""],
+    "tents": [0, 80, "n"],
+    "carts": [0, 60, "n"],
+    "boats": [0, 60, "n"],
+    "beasts": [0, 100, "n"],
+    "tables": [0, 60, "n"],
+    "banners": [0, 1, ""],
+    "lamps": [0, 1, ""],
+    "lamp_hue": [0, 1, "hue"],
+    "fires": [0, 40, "n"],
+    "smoke": [0, 1, ""],
+    "cloth_hue": [0, 1, "hue"],
+    "hue_spread": [0, 0.5, "hue"],
+    "masks": [0, 1, ""],
+    "music": [0, 1, ""],
+    "young": [0, 0.5, ""],
+    "litter": [0, 1, ""],
+    "left": [0, 1, ""],
+    "tracks": [0, 1, ""]
+   },
+   "codes": {"form": ["ring", "line", "crowd", "two-sides"]},
+   "notes": "Set left to 1 and the persons are gone: only the things, the ash and the tracks stay.",
+   "usual": {"left": 0, "fight": 0, "march": 0}
+  },
+  "GRASS": {
+   "about": "",
+   "family": "Plants and like",
+   "math": [
+    "blade     curve  C(s) = root + up · s · length + lean · s² · direction + wind(p, t) · s²",
+    "width(s)  = width · (1 − s^taper)", "tuft      blades per tuft, spread by r = c · sqrt(i)",
+    "head      seeds on the top 20 % in rows at 137.5°",
+    "far       at 30 m: one card for each tuft;  at 200 m: colour and shine only"
+   ],
+   "inputs": {
+    "length": [0.3, 3, "of LOD log"],
+    "length_mix": [0, 0.6, ""],
+    "width": [0.002, 0.08, "of length"],
+    "taper": [1, 6, ""],
+    "lean": [0, 1.2, ""],
+    "blades": [5, 400, "log"],
+    "spread": [0.05, 1, "of length"],
+    "stiff": [0, 1, ""],
+    "fold": [0, 1, ""],
+    "joints": [0, 20, ""],
+    "joint_size": [1, 1.6, ""],
+    "head": [0, 1, ""],
+    "head_length": [0.05, 0.5, ""],
+    "head_fluff": [0, 1, ""],
+    "head_droop": [0, 1, ""],
+    "base_hue": [0, 1, "hue"],
+    "tip_hue": [0, 1, "hue"],
+    "dry": [0, 1, ""],
+    "gloss": [0, 1, ""],
+    "saw_edge": [0, 1, ""],
+    "glass": [0, 1, ""],
+    "glow": [0, 1, ""],
+    "whistle": [0, 1, ""],
+    "flowers": [0, 1, ""]
+   },
+   "type": "plant; grass, reed, hair"
+  },
+  "ARTEFACT": {
+   "about": "Things made by hand: cups, chairs, books, bells, coins.",
+   "family": "Works of thinking beings",
+   "math": [
+    "turned    profile curve with 6 points round the axis (cup, vase, bell, lamp, bottle)",
+    "flat      outline by the superformula, with thickness and edge (coin, plate, blade, mask)",
+    "frame     legs + seat + back, joined at right angles, thinned by style (chair, table, bed)",
+    "handle    tube from point A to point B with a curve;   decoration: GLYPH motif in bands",
+    "solid     ball, rod, ring, tube: one capsule or torus, with the profile as its thickness",
+    "figure    a WALKER at low detail, standing still, in one material, on a foot",
+    "parts     book: box with a page edge;  spoon, key: rod + bowl or bit;  drum: tube + skin;  harp: frame + strings"
+   ],
+   "inputs": {
+    "size": [0.3, 3, "of LOD log"],
+    "kind": [0, 22, "n"],
+    "tall": [0.05, 8, "log"],
+    "profile_a": [0.1, 1, ""],
+    "profile_b": [0.1, 1, ""],
+    "profile_c": [0.1, 1, ""],
+    "mouth": [0.05, 1.2, ""],
+    "wall": [0.01, 0.2, ""],
+    "symmetry": [1, 24, "n"],
+    "outline_n1": [0.2, 8, ""],
+    "edge": [0, 1, ""],
+    "handles": [0, 4, "n"],
+    "spout": [0, 1, ""],
+    "lid": [0, 1, ""],
+    "feet": [0, 6, "n"],
+    "legs": [0, 6, "n"],
+    "leg_curve": [-1, 1, ""],
+    "back": [0, 2, ""],
+    "cushions": [0, 1, ""],
+    "strings": [0, 40, "n"],
+    "material": [0, 14, "n"],
+    "decoration": [0, 1, ""],
+    "bands": [0, 8, "n"],
+    "inlay": [0, 1, ""],
+    "hue": [0, 1, "hue"],
+    "glaze_hue": [0, 1, "hue"],
+    "gloss": [0, 1, ""],
+    "gold": [0, 1, ""],
+    "wear": [0, 1, ""],
+    "crack": [0, 1, ""],
+    "dirt": [0, 1, ""],
+    "glow": [0, 1, ""],
+    "writing": [0, 1, ""]
+   },
+   "codes": {
+    "material": [
+     "wood", "stone", "brick", "clay", "metal", "glass", "cloth", "bone", "living", "ice", "paper", "horn", "leather",
+     "wax", "rubber"
+    ],
+    "kind": [
+     "cup", "vase", "bell", "lamp", "bottle", "coin", "plate", "blade", "mask", "chair", "table", "bed", "box",
+     "ball", "figure", "rod", "ring", "tube", "book", "spoon", "key", "drum", "harp"
+    ]
+   },
+   "usual": {"glow": 0, "strings": 0, "crack": 0}
+  }
+ }
+}

@@ -1,0 +1,535 @@
+{
+ "lod": 7,
+ "size": "670 AU",
+ "groups": [
+  {
+   "name": "Discs of young stars",
+   "formula": "DISC",
+   "preset": "gas high",
+   "items": {
+    "flared young disc": {},
+    "disc with gaps": {},
+    "disc with spiral arms": {},
+    "warped disc": {},
+    "disc in silhouette": {},
+    "evaporating disc": {},
+    "broken double disc": {},
+    "dust trap disc": {},
+    "disc round a double star": {},
+    "envelope round a protostar": {}
+   }
+  },
+  {
+   "name": "Debris",
+   "formula": "DISC",
+   "preset": "gas none",
+   "items": {
+    "cold debris ring": {},
+    "off-centre debris ring": {},
+    "dust halo": {},
+    "scattered belt": {},
+    "ice dwarf cloud": {}
+   }
+  },
+  {
+   "name": "Star outflows",
+   "formula": "SHELL",
+   "items": {
+    "protostar wind cavity": {},
+    "dusty giant star envelope": {},
+    "pinwheel dust spiral": {},
+    "mass ejection shell": {},
+    "newborn planetary nebula": {}
+   }
+  },
+  {
+   "name": "Edges",
+   "formula": "MAGNETO",
+   "items": {
+    "star wind bubble": {},
+    "bow wave of a star": {},
+    "termination shock": {},
+    "colliding wind front": {}
+   }
+  },
+  {
+   "name": "Multiple stars",
+   "formula": "SYSTEM",
+   "items": {
+    "wide double star": {},
+    "hierarchical triple": {},
+    "quadruple star": {},
+    "star with a far dark companion": {}
+   }
+  },
+  {
+   "name": "Works",
+   "formula": "MEGA",
+   "needs": "tech 5",
+   "items": {"outer listening array": {"form": 1}, "comet farm region": {"form": 1}}
+  },
+  {
+   "name": "Young planet discs",
+   "formula": "DISC",
+   "needs": "young star",
+   "set": {"gas": [0.6, 1], "heat_inner": [800, 2000], "opacity": [0.3, 5], "thick": [0.02, 0.12]},
+   "items": {
+    "disc grooved like a record": {"gaps": 12, "gap_width": 0.01, "gap_depth": 0.9},
+    "disc with one wide lane": {"gaps": 1, "gap_width": 0.15, "gap_depth": 1},
+    "disc with a giant's birthplace": {"inner": 0.5, "gaps": 0, "shepherds": 1},
+    "two-armed little galaxy disc": {"arms": 2, "arm_gain": 0.9, "arm_pitch": 20},
+    "disc with bright crescent": {"clumps": 1, "clump_count": 1},
+    "potato-chip disc": {"warp": 0.5, "gaps": 0},
+    "disc cut by a neighbour": {"outer": 0.4, "arms": 2, "arm_pitch": 35},
+    "heavy disc falling into lumps": {"clumps": 1, "clump_count": 6, "arms": 3, "opacity": 5},
+    "paper-thin disc with sharp shadows": {"thick": 0.001, "flare": 0, "opacity": 4},
+    "fat fluffy disc": {"thick": 0.3, "flare": 0.3, "opacity": 0.4},
+    "light sandwich with dark filling": {"thick": 0.12, "opacity": 5, "forward": 0, "flare": 0.25},
+    "disc with visible frost line": {"ice": 1, "gaps": 1, "gap_width": 0.04},
+    "disc with four pebble traps": {"gaps": 4, "clumps": 0.7, "clump_count": 4},
+    "inner disc tilted from outer": {"warp": 0.5, "gaps": 1, "gap_depth": 1, "gap_width": 0.12},
+    "disc of an unfinished star": {"gas": 1, "fall": 2.5, "opacity": 5},
+    "disc fed by gas bridge": {"arms": 1, "arm_gain": 0.8, "off_centre": 0.2},
+    "disc round four suns": {"inner": 0.6, "warp": 0.3},
+    "disc spinning against its star": {"arms": 2, "warp": 0.2, "gaps": 2, "weight": 0.4},
+    "disc that lost its gas": {"gas": 0.1, "opacity": 0.05, "gaps": 3},
+    "disc of a failed star": {"heat_inner": 100, "outer": 0.3, "opacity": 1},
+    "wound-up spiral disc": {"arms": 5, "arm_pitch": 5, "arm_gain": 0.7},
+    "disc within a disc": {"gaps": 1, "shepherds": 1, "clump_count": 1, "clumps": 0.8},
+    "disc hit by intruder star": {"arms": 1, "arm_pitch": 35, "arm_gain": 0.9, "off_centre": 0.2, "warp": 0.4},
+    "disc with spokes of shadow": {"spokes": 1, "gaps": 2},
+    "soot-black disc": {"opacity": 5, "forward": 0, "ice": 0},
+    "disc blown thin by neighbour": {"thick": 0.3, "opacity": 0.05, "off_centre": 0.15},
+    "disc round a giant's grave": {"heat_inner": 3000, "inner": 0.3, "weight": 0.5},
+    "stairway disc": {"gaps": 6, "gap_width": 0.08, "fall": 2.5},
+    "second disc of old star": {"gas": 0.6, "inner": 0.4, "opacity": 0.8, "weight": 0.5}
+   }
+  },
+  {
+   "name": "Discs near the frost",
+   "formula": "DISC",
+   "needs": "young star",
+   "set": {"gas": [0.2, 0.8], "ice": [0.7, 1], "heat_inner": [30, 300]},
+   "items": {
+    "snow disc with blue edges": {"forward": 3, "ice": 1, "thick": 0.05},
+    "disc with poison snow": {"heat_inner": 60, "gaps": 1},
+    "glitter ring of new ice": {"forward": 3, "inner": 0.6, "opacity": 0.1},
+    "pebble river to frost line": {"stone_size": 0.05, "arms": 1, "arm_pitch": 5},
+    "ring of giant snowballs": {"stone_size": 1000, "inner": 0.7, "thick": 0.02},
+    "cold dark outer plain": {"opacity": 4, "gaps": 0, "arms": 0}
+   }
+  },
+  {
+   "name": "Dust after planets",
+   "formula": "DISC",
+   "needs": "star",
+   "set": {"gas": 0, "opacity": [0.001, 0.05], "heat_inner": [30, 200]},
+   "items": {
+    "needle seen from its edge": {"thick": 0.004, "forward": 2},
+    "narrow dust eye": {"inner": 0.7, "outer": 1, "thick": 0.01},
+    "oval ring, hidden giant": {"off_centre": 0.2, "shepherds": 1, "inner": 0.7},
+    "clean double ring": {"gaps": 1, "gap_depth": 1, "gap_width": 0.12},
+    "swept-back dust wing": {"off_centre": 0.2, "warp": 0.5, "thick": 0.1},
+    "ring with fresh crash knot": {"clumps": 1, "clump_count": 1, "inner": 0.6},
+    "comet belt woken by flyby": {"thick": 0.3, "clumps": 0.6, "clump_count": 3},
+    "feather-edged ring": {"fall": 2.5, "thick": 0.08, "inner": 0.6},
+    "five-ring target": {"gaps": 4, "gap_width": 0.1, "gap_depth": 0.95},
+    "lane swept by a giant": {"gaps": 1, "gap_width": 0.05, "shepherds": 2},
+    "ring older than the arms": {"opacity": 0.001, "stone_size": 1000, "ice": 0.9},
+    "ring of planet bones": {"stone_size": 10000, "ice": 0, "clumps": 0.5, "clump_count": 5},
+    "tilted twin rings that cross": {"warp": 0.5, "gaps": 1, "gap_width": 0.15, "weight": 0.5},
+    "amber haze round quiet star": {"thick": 0.4, "ice": 0, "inner": 0.02},
+    "great arc, not a ring": {"clumps": 1, "clump_count": 1, "inner": 0.7, "thick": 0.01}
+   }
+  },
+  {
+   "name": "Winds and cocoons",
+   "formula": "SHELL",
+   "needs": "star",
+   "set": {"age": [10, 5000]},
+   "items": {
+    "gas egg round unborn star": {"wind_power": 0, "inner_glow": 0.1, "dust": 2, "thick": 0.4},
+    "cavity like an open hourglass": {"bipolar": 3, "waist": 0.9, "inner_glow": 0.8, "dust": 1.5},
+    "sooty puffs of dying giant": {"shells": 5, "thick": 0.2, "dust": 2, "rough": 0.4},
+    "shell of a star merger": {"bipolar": 1, "dust": 1.8, "age": 20},
+    "glass-clear wind bubble": {"thick": 0.02, "rough": 0.02, "dust": 0},
+    "spiral smoke of two giants": {"spiral": 3, "dust": 2, "shells": 1},
+    "light bulb with dark neck": {"bipolar": 2, "waist": 0.9, "waist_width": 0.06},
+    "nova in its first year": {"age": 10, "grow": 1, "knots": 25},
+    "nest of thin century arcs": {"shells": 8, "shell_gap": 0.06, "thick": 0.02},
+    "water vapour ring": {"thick": 0.05, "oxygen": 0.9, "tilt": 60},
+    "cocoon split open by jets": {"bipolar": 3, "waist": 0.2, "rough": 0.4, "broken_side": 0.3},
+    "gas doughnut round dying star": {"waist": 0, "bipolar": 0, "tilt": 90, "thick": 0.4, "shells": 1},
+    "pulsar bubble with filament net": {"filament": 4, "net": 16, "inner_glow": 1},
+    "pearl shell of carbon star": {"thick": 0.02, "dust": 1, "oxygen": 0, "nitrogen": 0.4},
+    "shell full of holes": {"rough": 0.4, "knots": 9, "filament": 3.5},
+    "blast reaching the comet belt": {"age": 12, "broken_side": 0.2, "filament": 3},
+    "square-shouldered nebula, still young": {"bipolar": 1.8, "waist": 0.5, "age": 900, "tilt": 90},
+    "two-faced shell, blue and red": {"oxygen": 1, "nitrogen": 1, "broken_side": 0.5},
+    "star's last breath": {"wind_power": 0.1, "thick": 0.4, "dust": 0.6, "age": 5000},
+    "hot bubble poked by companion": {"spiral": 1, "broken_side": 0.6},
+    "gold smoke of neutron stars": {"age": 10, "grow": 1, "dust": 1.5, "bipolar": 1, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Star jets",
+   "formula": "JET",
+   "items": {
+    "newborn jet with pulse knots": {"knots": 20, "knot_gap": 0.05, "speed": 0.001},
+    "jet drilling from its cocoon": {"head_glow": 3, "length": 0.5, "sheath": 0.8},
+    "S-curve jet": {"wobble": 0.2, "turns": 1},
+    "jet wide as a trumpet": {"open": 0.3, "collimate": 0.9},
+    "pair of unequal jets": {"far_jet": 0.4, "knots": 6},
+    "jet of overfed black hole": {"speed": 0.98, "heat": 10000000, "length": 3},
+    "dead-straight jet, flat head": {"wobble": 0, "bend": 0, "head_size": 0.35},
+    "jet that throws iron bullets": {"knots": 6, "knot_size": 0.06, "knot_gain": 8, "heat": 20000},
+    "jet curled by a star": {"bend": 0.4, "wobble": 0.12, "turns": 3},
+    "gas geyser of a protostar": {"open": 0.25, "flicker": 1, "length": 0.4},
+    "quiet breath of small star": {"speed": 0.0005, "heat": 1000, "open": 0.3, "knots": 0},
+    "jet with a dark spine": {"sheath": 1, "base": 0.05, "knots": 0},
+    "jet that sways once": {"turns": 0.5, "wobble": 0.18}
+   }
+  },
+  {
+   "name": "Star bubbles",
+   "formula": "MAGNETO",
+   "needs": "star",
+   "set": {"glow": [0.3, 0.9], "shock": [0.5, 1]},
+   "items": {
+    "bow wave of runaway sun": {"shock": 1, "tail_length": 15, "flare": 0.5},
+    "star bubble with dented nose": {"ripple": 0.3, "stand": 0.6},
+    "long wake of fast star": {"tail_length": 20, "stand": 0.2, "glow": 0.8},
+    "bubble shrinking in a cloud": {"stand": 0.1, "shock": 1},
+    "two star bubbles pressed together": {"offset": 0.4, "flare": 0.8},
+    "croissant-shaped star bubble": {"tail_length": 2, "flare": 0.8, "tilt": 60},
+    "shivering edge of star wind": {"ripple": 0.3, "ripple_speed": 5},
+    "hot wall at wind's end": {"thin": 0.05, "shock": 1, "lines": 4},
+    "calm bubble of orange star": {"ripple": 0, "shock": 0.5, "tail_length": 4},
+    "magnetic foam at system's edge": {"lines": 64, "thin": 0.05, "ripple": 0.25},
+    "arrow-sharp pulsar bow": {"flare": 0.4, "shock": 1, "thin": 0.004, "ring_hue": 0.7},
+    "spiral skirt of star field": {"spiral": 6, "tilt": 20},
+    "bubble with hot pink front": {"ring_hue": 0.97, "glow": 0.9}
+   }
+  },
+  {
+   "name": "Shadows on dust",
+   "formula": "ECHO",
+   "needs": "young star",
+   "set": {"steady": 1, "flashes": 0, "dust_shells": [1, 2]},
+   "items": {
+    "dark hand over a disc": {"blockers": 5, "blocker_size": 6, "blocker_time": 1, "ragged": 0.6},
+    "clock-hand shadow": {"blockers": 1, "blocker_size": 4, "blocker_time": 60, "soft": 0.1},
+    "bow-tie shadow": {"blockers": 2, "blocker_size": 40, "soft": 0.3},
+    "flicker shadows from dust clumps": {"blockers": 12, "blocker_size": 2, "blocker_time": 0.02, "ragged": 1},
+    "giant shadow, small planet": {"blockers": 1, "blocker_size": 0.5, "soft": 0.02, "blocker_time": 200},
+    "light cones of buried star": {"beams": 2, "beam_width": 35, "turn_time": 1000, "dust": 2},
+    "narrow window of sun": {"beams": 1, "beam_width": 3, "turn_time": 800, "dust": 3},
+    "double shadows of twin suns": {"blockers": 2, "blocker_size": 10, "soft": 0.5, "blocker_time": 5},
+    "moving stripe of dust comb": {"blockers": 12, "blocker_size": 5, "ragged": 0, "blocker_time": 3},
+    "white dwarf beam wheel": {"beams": 2, "beam_width": 4, "turn_time": 0.001, "star_heat": 80000},
+    "long night behind dust curtain": {"blockers": 1, "blocker_size": 40, "ragged": 0.9, "blocker_time": 1000}
+   }
+  },
+  {
+   "name": "Flash waves",
+   "formula": "ECHO",
+   "set": {"steady": [0, 0.3], "flashes": [1, 8]},
+   "items": {
+    "flare light crossing a disc": {"flashes": 1, "flash_length": 0.02, "sheets": 1, "sheet_tilt": 0},
+    "nova light on old shells": {"flashes": 1, "dust_shells": 6, "sheets": 0},
+    "drumbeat rings of pulsing giant": {"flashes": 8, "flash_gap": 30, "flash_length": 8, "dust_shells": 1},
+    "light that arrives twice": {"flashes": 1, "sheets": 2, "thick": 0.005},
+    "gamma flash on dust arch": {"flashes": 1, "flash_length": 0.01, "hue": 0.82, "rough": 0.8, "weight": 0.4},
+    "warm light over snow dust": {"flashes": 1, "flash_length": 30, "hue": 0.15, "grain": 12},
+    "sudden dawn on comet belt": {"flashes": 1, "sheets": 1, "sheet_tilt": 20, "dust": 0.05},
+    "rings of a choking hole": {"flashes": 5, "flash_gap": 5, "star_heat": 100000, "weight": 0.4}
+   }
+  },
+  {
+   "name": "Wide star families",
+   "formula": "SYSTEM",
+   "needs": "star",
+   "set": {"stars": [2, 4], "star_gap": [100, 2000], "bodies": [0, 8]},
+   "items": {
+    "two suns, two planet families": {"stars": 2, "star_gap": 400, "bodies": 8},
+    "bright star, far red dwarf": {"stars": 2, "star_ratio": 0.1, "star_gap": 1500},
+    "twin yellow suns": {"stars": 2, "star_ratio": 1, "star_gap": 200},
+    "triple with close inner pair": {"stars": 3, "star_gap": 300, "bodies": 3},
+    "four suns, two and two": {"stars": 4, "star_ratio": 0.9, "bodies": 0},
+    "planet with two winters": {"stars": 2, "eccentric": 0.5, "bodies": 2},
+    "companion on a long return": {"stars": 2, "eccentric": 0.6, "star_gap": 900, "comets": 60},
+    "star pair drifting apart": {"stars": 2, "star_gap": 2000, "comets": 30},
+    "sun and its dead sister": {"stars": 2, "star_ratio": 0.6, "age": 9000000000.0},
+    "giant and dwarf star": {"stars": 2, "star_ratio": 0.15, "age": 500000000},
+    "three-sun system without repeats": {"stars": 3, "eccentric": 0.6, "tilt": 25, "bodies": 1, "weight": 0.5},
+    "double star, shared comet belt": {"stars": 2, "belts": 4, "bodies": 0},
+    "planet passed between stars": {"stars": 2, "captured": 1, "bodies": 1, "weight": 0.4},
+    "newborn quads in one fog": {"stars": 4, "dust": 1, "age": 1000000}
+   }
+  },
+  {
+   "name": "Strange far companions",
+   "formula": "SYSTEM",
+   "needs": "star",
+   "set": {"first": [0.8, 1.2], "ratio": [2, 2.3]},
+   "items": {
+    "dim ninth giant": {"bodies": 9, "giants": 0.6, "belts": 2},
+    "super planet with own belts": {"bodies": 2, "giants": 1, "giant_mass": 12, "ring_chance": 0.7},
+    "exile planet, cigar-shaped path": {"eccentric": 0.6, "tilt": 25, "bodies": 4},
+    "brown dwarf playing planet": {"bodies": 1, "giants": 1, "giant_mass": 12, "moons_mean": 12},
+    "wide string of ice giants": {"bodies": 8, "giants": 1, "giant_mass": 0.05},
+    "backward system": {"reverse": 0.2, "tilt": 25, "captured": 1, "bodies": 6},
+    "far pair of twin planets": {"bodies": 2, "co_orbit": 0.1, "moon_mass": 0.02}
+   }
+  },
+  {
+   "name": "Birth clouds of one star",
+   "formula": "NEBULA",
+   "needs": "young star",
+   "set": {"dust": [4, 8], "new_stars": [1, 3], "stars_inside": [0, 2]},
+   "items": {
+    "teardrop cocoon in hot wind": {"pillars": 1, "pillar_length": 0.4, "skin": 0.05},
+    "hairy cocoon with gas rain": {"filament": 30, "gain": 3},
+    "cocoon with deep red glow": {"star_heat": 8000, "stars_inside": 1, "dust": 7},
+    "dark pancake before the disc": {"squash": 0.3, "dust": 8, "new_stars": 0},
+    "cocoons sharing one skin": {"knots": 2, "new_stars": 2, "warp": 0.5},
+    "cocoon peeled on one side": {"cavity": 1.3, "hole": 0.5, "reflection": 0.8},
+    "dark cloud with lit fan": {"reflection": 1, "cavity": 0.8, "stars_inside": 1},
+    "disc boiled to glowing drop": {"hydrogen": 1, "oxygen": 0.7, "dust": 4, "skin": 0.03, "pillars": 1}
+   }
+  },
+  {
+   "name": "Comet storms and stone crowds",
+   "formula": "SWARM",
+   "needs": "star",
+   "set": {"kind": [0, 1], "lights": 0},
+   "items": {
+    "comet storm toward its sun": {"kind": 1, "form": 2, "trails": 1, "clumps": 0.6, "count": 100000},
+    "comet families in long threads": {"kind": 1, "form": 6, "strands": 8, "turns": 1, "trails": 0.6},
+    "planet blown to pieces": {"kind": 0, "form": 5, "hollow": 0.7, "spread_age": 0.05, "dust": 1},
+    "ice moons without their planet": {"kind": 1, "form": 3, "count": 40, "jitter": 1},
+    "stone cloud that hides star": {"kind": 0, "form": 0, "dust": 1, "clumps": 1, "clump_count": 3},
+    "mountains thrown between systems": {"kind": 0, "form": 2, "speed": 60, "count": 5000},
+    "crash ring that still tumbles": {"kind": 0, "form": 1, "collisions": 1, "hole": 0.8},
+    "seed stones that become planets": {"kind": 0, "form": 1, "count": 1000000000.0, "clumps": 0.8, "clump_count": 30},
+    "black comets without tails": {"kind": 1, "form": 0, "trails": 0, "hue": 0.05, "count": 900},
+    "diamond hail": {"kind": 0, "form": 5, "hue": 0.6, "dust": 0.1, "weight": 0.3}
+   }
+  },
+  {
+   "name": "Core fringe",
+   "formula": "CLUSTER",
+   "needs": "core",
+   "set": {"count": [10, 400], "core": [0.05, 0.4]},
+   "items": {
+    "fast stars on needle orbits": {"count": 40, "core_hole": 10000, "stretch": 4},
+    "star near the great dark": {"count": 12, "core_hole": 10000, "core": 0.05, "weight": 0.5},
+    "blue suns of the core": {"count": 60, "age": 3000000, "mass_top": 120},
+    "hive of small black holes": {"count": 400, "brightness_cut": 0.0001, "sorting": 0.7, "weight": 0.4},
+    "orbit rose of twenty stars": {"count": 20, "core_hole": 8000, "spin": 0.1},
+    "red giants without skins": {"count": 100, "age": 13000000000.0, "blue_stragglers": 0.02}
+   }
+  },
+  {
+   "name": "Disc dwellers",
+   "formula": "VOIDLIFE",
+   "needs": "life 3",
+   "set": {"size": [0.3, 1.5], "glow": [0.2, 0.9]},
+   "items": {
+    "veil that grazes disc dust": {"form": 0, "dust_catch": 1, "see_through": 0.7},
+    "ring-swimmer with a hundred ribs": {"form": 6, "curl": 0.8, "ripple": 0.2},
+    "spiral vine in a gap": {"form": 4, "curl": 1, "buds": 80, "hue": 0.35},
+    "umbrella of the star shade": {"form": 3, "see_through": 0.1, "tendrils": 12},
+    "frost tree on snow line": {"form": 2, "ice_crust": 1, "levels": 7, "split": 5},
+    "net between two small worlds": {"form": 1, "anchor": 1, "holes": 0.7},
+    "balloon that breathes once yearly": {"form": 5, "beat": 1, "billow": 1, "ripple": 0.3},
+    "sun-chaser with burnt edge": {"form": 0, "edge_hue": 0.05, "ragged": 0.8, "wound": 0.3},
+    "gas-drinker with long straws": {"form": 3, "tendrils": 50, "tendril_length": 8},
+    "veils in a mating spiral": {"form": 0, "colony": 2, "curl": 0.8, "beat": 5},
+    "crown of glass thorns": {"form": 2, "see_through": 0.95, "fork_angle": 60, "sheen": 1},
+    "comet shepherd": {"form": 1, "riders": 1, "tendrils": 30, "ice_crust": 0.4, "weight": 0.5},
+    "orbit-sized sleeping seed": {"form": 5, "glow": 0.2, "ice_crust": 0.8, "thin": 0, "weight": 0.3},
+    "drifter that answers a star": {"form": 0, "signal": 1, "sheen": 1, "glow": 0.9},
+    "wing pair without a body": {"form": 0, "colony": 2, "billow": 0.6, "hearts": 2},
+    "whirl of living snow": {"form": 5, "colony": 60, "ice_crust": 0.6},
+    "moss that greens dust": {"form": 1, "hue": 0.4, "colony": 40, "dust_catch": 0.8},
+    "light worm on disc rim": {"form": 4, "glow": 0.9, "signal": 1, "ripples": 12},
+    "hermit in a gas shell": {"form": 5, "anchor": 1, "thin": 0.2, "riders": 0.7},
+    "starved veil without a sun": {"form": 0, "glow": 0.2, "holes": 0.9, "hue": 0.65},
+    "orchard in a dead disc": {"form": 2, "colony": 50, "buds": 60, "anchor": 1, "weight": 0.5},
+    "mother net with chained young": {"form": 1, "young_near": 30, "hearts": 1}
+   }
+  },
+  {
+   "name": "Star-circle works",
+   "formula": "MEGA",
+   "needs": "tech 5",
+   "set": {"size": [0.3, 1.5]},
+   "items": {
+    "mirror ring warming frozen belt": {"form": 1, "metal": 1, "cover": 0.2, "planes": 1},
+    "border fence of ice": {"form": 0, "width": 0.001, "metal": 0, "light": 0.1},
+    "necklace of ten thousand towns": {"form": 0, "repeat": 64, "window_part": 0.6, "light": 1},
+    "comet corral with open gates": {"form": 0, "built": 0.8, "spokes": 12, "traffic": 0.3},
+    "antenna net round a system": {"form": 1, "planes": 24, "cover": 0.02, "metal": 1},
+    "cradle for a gas cloud": {"form": 2, "built": 0.4, "cover": 0.3, "spokes": 24},
+    "bridge between two suns": {"form": 4, "width": 0.002, "light": 0.7, "traffic": 1, "weight": 0.4},
+    "half ring, never paid for": {"form": 0, "built": 0.5, "light": 0.4, "wear": 0.3},
+    "cage round a newborn star": {"form": 2, "built": 0.3, "split_levels": 5, "heat_glow": 0.6},
+    "star-harvest funnel": {"form": 3, "width": 0.4, "heat_glow": 1, "traffic": 0.5},
+    "gravity-wave ear with three arms": {"form": 4, "symmetry": 3, "width": 0.001, "light": 0.2},
+    "cold computer hiding from sun": {"form": 1, "planes": 6, "light": 0, "heat_glow": 0.1, "metal": 0.8},
+    "garden belt with glass roofs": {"form": 0, "garden_part": 0.5, "window_part": 0.5, "light": 0.8, "light_hue": 0.35},
+    "sail farm behind hot star": {"form": 1, "planes": 2, "cover": 0.6, "metal": 1},
+    "nested turning hoops": {"form": 0, "repeat": 8, "width": 0.003, "symmetry": 2},
+    "calendar ring": {"form": 0, "spokes": 32, "symmetry": 12, "light": 0.6, "weight": 0.4},
+    "screen that shades a disc": {"form": 6, "planes": 1, "cover": 0.95, "light": 0},
+    "quarantine wall round a sun": {"form": 2, "built": 1, "light": 0.3, "light_hue": 0.06, "weight": 0.4},
+    "dust loom weaving a planet": {"form": 3, "repeat": 6, "traffic": 0.7, "heat_glow": 0.7}
+   }
+  },
+  {
+   "name": "Broken great works",
+   "formula": "MEGA",
+   "needs": "tech 5, ruin",
+   "set": {"damage": [0.6, 1], "light": [0, 0.1], "wear": [0.7, 1]},
+   "items": {
+    "great ring snapped in three": {"form": 0, "built": 0.8, "damage": 0.8},
+    "mirror cloud in disorder": {"form": 1, "cover": 0.1, "planes": 24, "damage": 0.9},
+    "holed shell, dead sun": {"form": 2, "built": 0.7, "damage": 0.7},
+    "ribs of a star cage": {"form": 2, "built": 0.15, "spokes": 32},
+    "torn sail still drifting": {"form": 6, "planes": 1, "damage": 1, "metal": 1},
+    "bridge ending in the dark": {"form": 4, "built": 0.4, "damage": 0.6},
+    "ring under void moss": {"form": 0, "garden_part": 0.5, "metal": 0.2, "damage": 0.6},
+    "wall melted by a nova": {"form": 2, "built": 0.5, "heat_glow": 0.3, "damage": 1},
+    "tangle of antenna wire": {"form": 1, "planes": 20, "cover": 0.01, "damage": 1}
+   }
+  },
+  {
+   "name": "Far outposts",
+   "formula": "STATION",
+   "needs": "tech 4, deep space",
+   "set": {"light": [0.2, 1]},
+   "items": {
+    "last inn before the dark": {"wheel": 1, "windows": 1, "light": 1, "docks": 12, "light_hue": 0.15},
+    "comet hotel under glass dome": {"rock_base": 1, "gardens": 1, "windows": 0.9},
+    "border post with searchlights": {"antennas": 20, "light": 1, "light_hue": 0.6, "ships_near": 20},
+    "telescope with its own shade": {"dishes": 1, "panels": 1, "panel_size": 1},
+    "dust-ship chapel": {"wheel": 0, "drum": 1, "symmetry": 6, "light": 0.4},
+    "smugglers' knot of old hulls": {"odd_parts": 6, "symmetry": 1, "ships_near": 30, "age": 0.9},
+    "pilot school, practice rings": {"spread": 0.8, "symmetry": 8, "ships_near": 60},
+    "hermit's drum with one garden": {"drum": 1, "wheel": 0, "gardens": 1, "docks": 1, "ships_near": 0},
+    "deep-cold vault of seeds": {"tanks": 40, "windows": 0, "light": 0.2, "rock_base": 0.8},
+    "ice-drill camp on dark ring": {"trusses": 25, "tanks": 20, "rock_base": 0.6, "light": 0.8}
+   }
+  },
+  {
+   "name": "Ship crowds",
+   "formula": "SWARM",
+   "needs": "tech 4",
+   "set": {"kind": [2, 4], "lights": [0.3, 1]},
+   "items": {
+    "harvest fleet in dust gap": {"kind": 2, "form": 1, "count": 5000, "dust": 0.6, "lights": 0.8},
+    "liners awaiting a jump window": {"kind": 2, "form": 0, "count": 300, "order": 0.6, "lights": 1},
+    "comet tugs towing ice": {"kind": 2, "form": 2, "lanes": 2, "trails": 1, "order": 0.9, "count": 80},
+    "fleet braking, flames forward": {"kind": 2, "form": 4, "trails": 1, "trail_length": 0.5, "order": 1},
+    "drone cloud mapping a disc": {"kind": 3, "form": 3, "count": 1000000, "blink": 0.8},
+    "race round a double star": {"kind": 2, "form": 1, "count": 30, "speed": 5000, "trails": 1, "trail_length": 0.3},
+    "pilgrim boats with single lamps": {"kind": 2, "form": 2, "count": 20000, "light_hue": 0.14, "order": 0.4},
+    "wreck field playground": {"kind": 4, "form": 0, "count": 4000, "lights": 0.3, "collisions": 0.4},
+    "silent blockade": {"kind": 2, "form": 5, "hollow": 0.95, "order": 1, "lights": 0.3, "light_hue": 0.05},
+    "buoys on a safe path": {"kind": 3, "form": 2, "count": 200, "blink": 1, "blink_sync": 1, "lights": 1},
+    "market of ten thousand boats": {"kind": 2, "form": 0, "clumps": 0.9, "clump_count": 30, "light_hue": 0.17, "lights": 1}
+   }
+  },
+  {
+   "name": "Things that make no sense",
+   "formula": "ECHO",
+   "needs": "deep space",
+   "set": {"size": [0.3, 1]},
+   "items": {
+    "shadow of nothing": {"blockers": 1, "blocker_size": 20, "steady": 1, "flashes": 0, "weight": 0.1},
+    "echo before its flash": {"flashes": 2, "rim_shift": 0.4, "fade": 1, "weight": 0.08},
+    "beam from empty space": {"beams": 1, "beam_width": 1, "star_heat": 2500, "steady": 0.1, "weight": 0.1},
+    "rings with corners": {"sheets": 6, "sheet_tilt": 45, "rough": 0, "thick": 0.004, "weight": 0.1},
+    "light running in circles": {"beams": 2, "turn_time": 0.3, "dust_shells": 8, "weight": 0.1}
+   }
+  },
+  {
+   "name": "Discs with a visitor or a wound",
+   "formula": "DISC",
+   "needs": "star",
+   "set": {"gas": [0, 0.6], "opacity": [0.05, 3]},
+   "items": {
+    "disc with a straight cut": {"gaps": 1, "spokes": 1, "clumps": 0.5, "weight": 0.5},
+    "disc rippled by black hole": {"arms": 5, "arm_pitch": 6, "warp": 0.4, "weight": 0.4},
+    "disc robbed by second sun": {"arms": 2, "arm_pitch": 35, "off_centre": 0.2, "outer": 0.5},
+    "disc with torn comma": {"clumps": 1, "clump_count": 1, "arms": 1, "arm_gain": 0.7},
+    "disc burning under cloud rain": {"heat_inner": 5000, "clumps": 1, "clump_count": 2},
+    "disc mined into neat stripes": {"gaps": 40, "gap_width": 0.004, "gap_depth": 1, "weight": 0.4},
+    "disc frozen in place": {"ice": 1, "heat_inner": 30, "arms": 3, "arm_gain": 0.9, "weight": 0.3},
+    "disc with a doorway gap": {"gaps": 1, "gap_width": 0.08, "clumps": 0.6, "clump_count": 1, "weight": 0.4},
+    "disc combed flat": {"thick": 0.0005, "gaps": 15, "arms": 0}
+   }
+  },
+  {
+   "name": "Edges of the core disc",
+   "formula": "DISC",
+   "needs": "core",
+   "set": {"heat_inner": [5000, 100000], "gas": 1, "opacity": [1, 5]},
+   "items": {
+    "wrinkled gas plain with sparks": {"clumps": 0.9, "clump_count": 6, "thick": 0.01},
+    "dust cliff facing core light": {"inner": 0.7, "thick": 0.3, "opacity": 5},
+    "gas road like ploughed field": {"arms": 5, "arm_pitch": 5, "arm_gain": 0.6},
+    "star that punches the disc": {"clumps": 1, "clump_count": 2, "thick": 0.03, "weight": 0.5},
+    "starved disc, thin as breath": {"opacity": 0.01, "thick": 0.2, "heat_inner": 100000}
+   }
+  },
+  {
+   "name": "Gas plants and small alien clouds",
+   "formula": "NEBULA",
+   "needs": "star",
+   "set": {"stars_inside": [0, 1], "size": [0.3, 1]},
+   "items": {
+    "puff from a comet strike": {"hydrogen": 0.3, "dust": 1.5, "rough": 0.8},
+    "sodium-yellow mist": {"sulphur": 1, "hydrogen": 0, "dust": 0.2},
+    "nebula shred behind a star": {"filament": 25, "gain": 2.5, "squash": 0.4},
+    "gas clot falling coreward": {"warp": 1.2, "dust": 3, "flow_speed": 50},
+    "smoke of burned space city": {"dust": 3, "reflection": 0.6, "hydrogen": 0, "weight": 0.3},
+    "glass dust of melted moon": {"reflection": 1, "oxygen": 0.2, "dust": 0.6, "rough": 0.2, "weight": 0.5},
+    "fog that hides a fleet": {"reflection": 0.5, "dust": 6, "knots": 40, "weight": 0.4},
+    "bruise-dark cloud with lightning veins": {"filament": 30, "gain": 3, "dust": 5}
+   }
+  },
+  {
+   "name": "Ships of the long dark",
+   "formula": "SHIP",
+   "needs": "tech 5",
+   "set": {"length": [0.3, 1], "panels": [0.3, 1]},
+   "items": {
+    "sun kite with seed cargo": {"light_sail": 1, "sails": 4, "engines": 0, "cargo": 0.2},
+    "ship with drifters in sail": {"light_sail": 1, "organic": 0.5, "wear": 1},
+    "bone-white hulk with open doors": {"wreck": 1, "windows": 0.1, "hull_hue": 0.2},
+    "magnet-sail hoop ship": {"spin_ring": 1, "engines": 0, "wide": 1, "high": 0.05},
+    "hollow comet with engines": {"nose": 1, "engines": 6, "organic": 0.3, "windows": 0.1},
+    "ship thin as a wire": {"wide": 0.05, "high": 0.05, "engines": 1, "decks": 1, "radiators": 12},
+    "grown ship, black glass leaves": {"organic": 1, "sails": 12, "hull_hue": 0.4}
+   }
+  },
+  {
+   "name": "Pulsar and dead star homes",
+   "formula": "SYSTEM",
+   "needs": "old star",
+   "set": {"bodies": [1, 5], "star_ratio": [0.1, 1]},
+   "items": {
+    "burnt worlds round a pulsar": {"bodies": 3, "kindness": 0, "dust": 0.2},
+    "planet born from ash": {"bodies": 1, "dust": 1, "age": 5000000},
+    "diamond planet, dead sun": {"bodies": 1, "first": 0.01, "kindness": 0},
+    "white dwarf's second family": {"bodies": 5, "age": 11000000000.0, "belts": 1},
+    "dead suns with frozen giant": {"stars": 2, "bodies": 1, "giants": 1},
+    "last warm moon": {"bodies": 1, "giants": 1, "moons_mean": 4, "moon_mass": 0.02},
+    "black hole, loyal red dwarf": {"stars": 2, "star_ratio": 0.1, "bodies": 2, "star_gap": 300},
+    "planets loosed by lost sun": {"eccentric": 0.4, "bodies": 5, "first": 1.2, "ratio": 2.2}
+   }
+  }
+ ]
+}

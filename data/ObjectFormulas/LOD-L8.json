@@ -1,0 +1,37 @@
+{
+ "lod": 8,
+ "formulas": {
+  "TAIL": {
+   "about": "Gas and dust that a star pushes away: comets, hot planets, torn stars.",
+   "family": "Space",
+   "math": [
+    "dust grain:  left the core at time t − τ;  position = −push · τ² / 2 · away + drift · τ · backwards",
+    "gas ray:     straight away from the star, with waves  wave · sin(k · s − ω · t)",
+    "density      = Σ e^(−(side distance / (spread · sqrt(s)))²) · e^(−s / length)",
+    "head         = 1 / (r + core)²"
+   ],
+   "inputs": {
+    "length": [0.3, 3, "of LOD log"],
+    "spread": [0.02, 0.4, ""],
+    "push": [0.05, 2, ""],
+    "drift": [0.1, 1, ""],
+    "dust": [0, 1, ""],
+    "gas": [0, 1, ""],
+    "gas_hue": [0, 1, "hue"],
+    "dust_hue": [0, 1, "hue"],
+    "rays": [1, 12, "n"],
+    "wave": [0, 0.2, ""],
+    "wave_count": [1, 15, "n"],
+    "bands": [0, 12, "n"],
+    "core": [0.0005, 0.05, ""],
+    "head_size": [0.01, 0.3, ""],
+    "shells": [0, 6, "n"],
+    "fragments": [1, 20, "n"],
+    "fragment_gap": [0.02, 0.4, ""],
+    "jets": [0, 8, "n"],
+    "cut": [0, 1, ""],
+    "sodium": [0, 1, ""]
+   }
+  }
+ }
+}

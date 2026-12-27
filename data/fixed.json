@@ -1,0 +1,10 @@
+{
+  "Ballerinas-v.49": {
+    "formula": "GALAXY",
+    "inputs": {
+      "radius": 50000, "arms": 6, "pitch": 20, "arm_start": 1800, "arm_width": 2400, "arm_gain": 5,
+      "between_arms": 0.2, "disc_length": 15000, "disc_height": 1000, "bulge_radius": 4500,
+      "bulge_gain": 6, "bar_gain": 0, "dust_offset": -0.15, "core_mass": 1.4e8
+    }
+  }
+}

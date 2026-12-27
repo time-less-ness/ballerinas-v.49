@@ -1,0 +1,16 @@
+[package]
+name = "ballerinas-core"
+description = "The galaxy: seeds, stars, names, the catalogue and the formulas. No engine."
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+glam.workspace = true
+png = "0.18.1"                  # data/GalaxyMap (space/map.rs)
+libm = "0.2"                    # the same results on each computer; the system functions differ in the last digit
+rayon.workspace = true
+serde_json = "1"
+unicode-normalization = "0.1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"                    # the local day that a map was made (space/map.rs)

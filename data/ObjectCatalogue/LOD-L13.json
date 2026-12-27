@@ -1,0 +1,596 @@
+{
+ "lod": 13,
+ "size": "100 000 km",
+ "groups": [
+  {
+   "name": "Gas giants",
+   "formula": "GASGIANT",
+   "items": {
+    "striped giant": {},
+    "giant with one great storm": {},
+    "pale yellow giant": {},
+    "hot dark giant": {},
+    "puffy giant": {},
+    "water-cloud giant": {},
+    "silicate-cloud giant": {},
+    "glowing young giant": {},
+    "helium-rich giant": {},
+    "polar-hexagon giant": {},
+    "violet haze giant": {},
+    "giant with unblinking red eye": {"great_storm": 0.3, "storm_hue": 0.08},
+    "giant with white pearl storms": {"storms": 40, "great_storm": 0.03},
+    "polished agate giant": {"bands": 14, "mix": 0.1, "turbulence": 0.3},
+    "giant with torn curling belts": {"turbulence": 1.5, "mix": 0.6},
+    "giant with only two bands": {"bands": 2, "haze": 0.2},
+    "triangle-poled giant": {"polar_shape": 3, "polar_size": 20},
+    "square-crowned giant": {"polar_shape": 4, "polar_size": 15},
+    "giant with nine-storm rosette": {"polar_shape": 8, "storms": 9},
+    "soft butterscotch giant": {"haze": 0.9, "haze_hue": 0.2, "turbulence": 0.2},
+    "giant rolling on its side": {"tilt": 98, "haze": 0.6},
+    "flat fast-spinning giant": {"flat": 0.12, "day": 5},
+    "slow giant with wandering clouds": {"day": 60, "wind": 20, "bands": 3},
+    "comet-train scarred giant": {"storms": 9, "great_storm": 0.1, "mix": 0.5, "weight": 0.4},
+    "giant that lost a belt": {"band_shift": 1, "bands": 7, "weight": 0.5},
+    "giant in pink and cream": {"haze_hue": 0.98, "haze": 0.5, "chroma": 0.08},
+    "giant with blue cloud holes": {"cloud_depth": 0.05, "storm_hue": 0.7},
+    "giant of night lightning": {"lightning": 1, "night_glow": 0.1},
+    "giant with green polar fire": {"aurora": 1, "tilt": 5},
+    "milk-white giant with no marks": {"chroma": 0, "haze": 1, "storms": 0},
+    "giant, two storms meeting": {"storms": 2, "great_storm": 0.25, "turbulence": 1},
+    "copper giant with verdigris belts": {"chroma": 0.15, "bands": 10, "haze_hue": 0.45},
+    "giant with faded old storm": {"great_storm": 0.2, "haze": 0.8, "storm_hue": 0.15},
+    "dark ocean-blue giant": {"haze_hue": 0.7, "haze": 0.7, "metals": 40},
+    "storm-tail girdled giant": {"great_storm": 0.12, "wind": 450, "turbulence": 1.2},
+    "thread-banded giant": {"bands": 24, "band_shift": 0},
+    "giant with polar cyclone flower": {"polar_shape": 5, "polar_size": 25},
+    "softly self-glowing giant": {"night_glow": 0.6, "heat": 700},
+    "giant with new black spot": {"great_storm": 0.15, "storm_hue": 0.7, "chroma": 0.03},
+    "giant with backward belt": {"band_shift": 0.7, "wind": 300},
+    "giant of mismatched halves": {"band_shift": 1, "tilt": 60},
+    "amber fog, purple deeps giant": {"haze": 0.9, "haze_hue": 0.17, "chroma": 0.12},
+    "half-size giant with giant pride": {"radius": 0.3, "great_storm": 0.35},
+    "ring-shadow laddered giant": {"tilt": 27, "bands": 6},
+    "tower-clouded giant": {"cloud_depth": 0.05, "turbulence": 0.9}
+   }
+  },
+  {
+   "name": "Near-stars",
+   "formula": "STAR",
+   "preset": "temperature very low",
+   "set": {"mass": [0.07, 0.09]},
+   "items": {
+    "brown dwarf": {},
+    "methane dwarf": {},
+    "smallest red dwarf": {},
+    "banded brown dwarf": {},
+    "brown dwarf with rust-red bands": {"spots": 0.3, "spot_latitude": 10, "dust_veil": 0.3},
+    "hazy-rimmed magenta dwarf": {"limb": 0.8, "dust_veil": 0.5},
+    "aurora-bright dim dwarf": {"corona": 0.9, "magnetic": 1},
+    "one-day star": {"flares": 10, "weight": 0.3},
+    "patchy dwarf, hot holes": {"spots": 0.6, "spot_size": 0.2},
+    "dwarf with a two-hour day": {"day": 0.1, "flat": 0.2},
+    "pole-spotted red dwarf": {"spot_latitude": 70, "spots": 0.2},
+    "cooling ember with sand clouds": {"dust_veil": 0.7, "grain": 0.3},
+    "pair-born dwarf still warm": {"age": 0.01, "swell": 1.5},
+    "dim star, planet-wide storm": {"spots": 0.4, "spot_size": 0.4}
+   }
+  },
+  {
+   "name": "Ice giants",
+   "formula": "GASGIANT",
+   "preset": "size low",
+   "items": {"blue ice giant": {}, "green tilted giant": {}, "warm steam giant": {}, "diamond-rain giant": {}}
+  },
+  {
+   "name": "Large black holes",
+   "formula": "BLACKHOLE",
+   "set": {"mass": [10000, 100000]},
+   "items": {
+    "middleweight black hole": {},
+    "black hole with a thin disc": {},
+    "midsize hole, old stars": {"feed": 0.05, "corona": 0.3},
+    "white fire hoop hole": {"disc_heat": 3000000, "disc_thick": 0.01},
+    "hole wearing a planet": {"dust_ring": 1, "clumps": 0.8, "weight": 0.3},
+    "slow red whirlpool hole": {"disc_heat": 3500, "ripple": 1, "ripple_arms": 2},
+    "hole hidden in dwarf cluster": {"feed": 0, "corona": 0},
+    "hat-shaped edge-on hole": {"disc_tilt": 1, "disc_thick": 0.05},
+    "needle-jet hole": {"jet_power": 0.8, "jet_length": 100000},
+    "hole tearing a star": {"feed": 1, "clumps": 1, "flicker": 0.8, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Star details",
+   "formula": "PLUME",
+   "preset": "plasma",
+   "set": {"heat": [5000, 20000000]},
+   "items": {
+    "sunspot": {},
+    "spicule forest": {},
+    "granule sea": {},
+    "plasma tornado": {},
+    "small arch between two sunspots": {"loop": 1, "height": 0.3, "threads": 10},
+    "needle spray, star rim": {"jets": 12, "height": 0.3, "open": 0.02},
+    "plasma fall that never lands": {"fall": 1, "droplets": 1, "threads": 30},
+    "tiny flare's white puff": {"mushroom": 0.8, "sparks": 1},
+    "wind-leaning fire hedge": {"flame_tongues": 12, "wind": 0.9},
+    "corkscrew of light that unwinds": {"curl": 1, "threads": 6, "pulse": 0.4},
+    "bright knot atop an arch": {"loop": 1, "heat": 18000000, "threads": 3},
+    "black blade of cool gas": {"smoke": 1, "smoke_light": 0.02, "open": 0.02},
+    "peacock-tail loop fan": {"fan": 170, "loop": 0.8, "jets": 12},
+    "bright-footed eruption": {"ground_glow": 1, "base": 0.4, "mushroom": 0.6}
+   }
+  },
+  {
+   "name": "Giant rock worlds",
+   "formula": "PLANET",
+   "preset": "size high",
+   "set": {"radius": [1.7, 2.6]},
+   "items": {
+    "mega-earth": {},
+    "stripped giant core": {},
+    "super-heavy flat-hill world": {"density": 1.8, "land": 0.2},
+    "deep steam, hot rock": {"air_mass": 90, "greenhouse": 80, "haze": 0.8},
+    "floorless giant ocean world": {"liquid_cover": 1, "density": 0.5},
+    "giant world, one continent": {"plate_count": 1, "liquid_cover": 0.6},
+    "rift-split giant world": {"cracks": 1, "plate_speed": 12},
+    "slow red dawn world": {"air_mass": 60, "haze": 0.5},
+    "mirror-faced giant iron world": {"iron": 0.8, "craters": 0.1},
+    "almost gas giant": {"air_mass": 90, "haze": 1, "density": 0.6},
+    "heavy giant garden world": {"life_seed": 1, "density": 1.3, "liquid_cover": 0.7, "weight": 0.3},
+    "oversize tar world": {"salt": 0, "rock_hue": 0.1, "haze": 1},
+    "thousand-volcano giant world": {"volcano": 1, "liquid_cover": 0.1},
+    "dead giant's naked core": {"density": 1.8, "air_mass": 0.0001, "iron": 0.6},
+    "blue-seamed giant snow world": {"cracks": 0.9, "ice_caps": 1, "liquid_cover": 0.9},
+    "giant desert, single sea": {"liquid_cover": 0.06, "land": 0.7},
+    "star-locked giant world": {"tide_lock": 1, "two_face": 0.8, "day": 400}
+   }
+  },
+  {
+   "name": "Discs and works",
+   "formula": "MEGA",
+   "needs": "tech 4",
+   "items": {
+    "space elevator crown": {"form": 3},
+    "planet shell": {"form": 2},
+    "orbital ring": {"form": 0},
+    "sunshade disc": {"form": 6, "planes": 1},
+    "moon-to-planet bridge": {"form": 4},
+    "planet-wide wheel city": {"form": 0, "spokes": 12, "spin_gravity": 1},
+    "planet in a rail birdcage": {"form": 2, "built": 0.3, "traffic": 1},
+    "crown of nine lift towers": {"form": 3, "symmetry": 9},
+    "dawn-opening petal mirrors": {"form": 1, "symmetry": 8, "planes": 1},
+    "seed-ship ring dock": {"form": 0, "traffic": 1, "spokes": 16},
+    "bridge to a near moon": {"form": 4, "light": 0.8, "width": 0.003},
+    "glass shell, sea world": {"form": 2, "window_part": 0.6, "built": 1},
+    "weather mirrors, cold desert": {"form": 1, "planes": 3, "metal": 1},
+    "sail-pushing beam tower": {"form": 3, "heat_glow": 0.8, "light_hue": 0.6},
+    "green-walled hoop farm": {"form": 0, "garden_part": 0.5, "light_hue": 0.15},
+    "four-air stacked rings": {"form": 0, "repeat": 4, "light_hue": 0.4},
+    "hose-dropping gas lift": {"form": 3, "width": 0.01, "traffic": 0.5},
+    "flower of night lamps": {"form": 1, "symmetry": 5, "light": 1},
+    "long truss, two cities": {"form": 4, "window_part": 0.5, "spokes": 0},
+    "weathered plate world": {"form": 0, "planes": 1, "width": 0.4, "garden_part": 0.4, "weight": 0.2},
+    "steel-braced moon": {"form": 2, "spokes": 24, "metal": 1, "built": 0.2},
+    "comet mill with steam rows": {"form": 3, "repeat": 12, "wear": 0.5},
+    "accelerator ring that hums blue": {"form": 0, "width": 0.001, "light_hue": 0.65, "heat_glow": 0.7}
+   }
+  },
+  {
+   "name": "Hot and strange giants",
+   "formula": "GASGIANT",
+   "needs": "gas giant, hot",
+   "set": {"heat": [900, 2500]},
+   "items": {
+    "giant with a ruby rain": {"heat": 2000, "metals": 40, "storm_hue": 0.03},
+    "cobalt giant with glass wind": {"heat": 1200, "wind": 2400, "haze_hue": 0.68},
+    "giant with a furnace-red night": {"night_glow": 1, "heat": 1800},
+    "giant brightest past noon": {"great_storm": 0.35, "storm_hue": 0.15, "wind": 2000},
+    "giant blacker than coal": {"chroma": 0, "haze": 0, "night_glow": 0.3},
+    "liquid iron cloud giant": {"heat": 2300, "metals": 60, "cloud_depth": 0.03},
+    "cloud-stripped day giant": {"haze": 0, "heat": 2500, "storms": 0},
+    "paper-lantern puffed giant": {"radius": 2, "haze": 1, "night_glow": 0.7},
+    "silver rock-dust giant": {"chroma": 0.01, "haze": 0.5, "heat": 1500},
+    "giant waking near its star": {"storms": 40, "turbulence": 1.5, "day": 50, "weight": 0.4},
+    "giant with sodium-yellow twilight": {"haze_hue": 0.27, "haze": 0.4},
+    "giant with burning jet stream": {"bands": 3, "wind": 2500, "heat": 2200}
+   }
+  },
+  {
+   "name": "Cold giants",
+   "formula": "GASGIANT",
+   "needs": "gas giant, cold",
+   "set": {"heat": [50, 110], "radius": [0.3, 0.5]},
+   "items": {
+    "blue giant, dark heart": {"great_storm": 0.2, "storm_hue": 0.68, "haze_hue": 0.66},
+    "pale green giant, one cloud": {"storms": 1, "haze": 1, "haze_hue": 0.42},
+    "ice giant lying down": {"tilt": 98, "haze": 0.9},
+    "scooter-clouded ice giant": {"storms": 14, "wind": 600},
+    "warm-poled ice giant": {"polar_size": 25, "polar_shape": 0, "night_glow": 0.05},
+    "frozen-smog giant": {"haze": 1, "chroma": 0.02},
+    "far twilight giant": {"chroma": 0.03, "haze_hue": 0.8},
+    "crooked-aurora ice giant": {"aurora": 1, "tilt": 60},
+    "slate-blue giant with hail towers": {"cloud_depth": 0.05, "lightning": 0.6},
+    "rainbow-hazed steam giant": {"haze": 0.6, "haze_hue": 0.5, "chroma": 0.2}
+   }
+  },
+  {
+   "name": "Giants with life in the clouds",
+   "formula": "GASGIANT",
+   "needs": "life 3, gas giant",
+   "set": {"heat": [180, 330]},
+   "items": {
+    "green-bloomed giant": {"haze_hue": 0.38, "storm_hue": 0.4, "mix": 0.5},
+    "pink sky plankton giant": {"storm_hue": 0.97, "storms": 30},
+    "giant with glowing night bands": {"night_glow": 0.5, "bands": 9},
+    "giant with clean-grazed lanes": {"mix": 0.6, "turbulence": 0.8, "bands": 12},
+    "giant with a nesting storm": {"great_storm": 0.2, "storm_hue": 0.35, "weight": 0.3},
+    "comet-fed rust bloom giant": {"storm_hue": 0.1, "storms": 12, "weight": 0.4}
+   }
+  },
+  {
+   "name": "Built giants",
+   "formula": "GASGIANT",
+   "needs": "tech 4, gas giant",
+   "items": {
+    "giant with belt lamp grid": {"night_glow": 0.4, "bands": 8, "polar_shape": 6, "weight": 0.4},
+    "giant mined to a slot": {"bands": 5, "metals": 0.5, "weight": 0.4},
+    "giant lit as a furnace": {"heat": 2500, "night_glow": 1, "weight": 0.15},
+    "giant with unnatural square": {"polar_shape": 4, "turbulence": 0, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Star ground",
+   "formula": "STARFACE",
+   "needs": "star",
+   "items": {
+    "light-worm granule field": {"cell_size": 0.02, "faculae": 1},
+    "spot shaped like an eye": {"spots": 1, "threads": 200, "spot_size": 0.45, "swirl": 0.1},
+    "paw-print spot group": {"spots": 5, "spot_pairs": 0},
+    "dark canyon filament channel": {"ropes": 1, "rope_length": 1, "spikes": 0.5},
+    "flare ribbons that crawl apart": {"flares": 8, "waves": 1, "ropes": 2},
+    "bright dot moss, hot loops": {"faculae": 1, "arches": 30, "cell_size": 0.005},
+    "crossed arches, new spot": {"arches": 24, "arch_height": 0.3, "spots": 3},
+    "whirl that drags granules round": {"swirl": 1, "cell_gain": 0.8, "spots": 0},
+    "black pores, gold net": {"spots": 30, "spot_size": 0.02, "spot_dark": 0.9},
+    "brown dwarf sand-cloud ground": {"heat": 2300, "soot": 0.9, "soot_hue": 0.12},
+    "gas pouring into a spot": {"spots": 1, "spot_size": 0.5, "threads": 60},
+    "quake waves round a spot": {"waves": 3, "spots": 1, "reach": 2},
+    "tall fire grass sideways": {"curve": 1, "spikes": 1, "spike_height": 0.1},
+    "faint-celled hot blue floor": {"heat": 30000, "cell_gain": 0.1}
+   }
+  },
+  {
+   "name": "Works in ruin",
+   "formula": "MEGA",
+   "needs": "ruin",
+   "set": {"damage": [0.4, 1], "wear": [0.6, 1], "light": [0, 0.05], "traffic": 0},
+   "items": {
+    "lift fallen across a hemisphere": {"form": 3, "width": 0.001},
+    "dome shell, third gone": {"form": 2, "built": 0.6},
+    "hoop of frosted gardens": {"form": 0, "garden_part": 0.5},
+    "stumps of nine lift towers": {"form": 3, "symmetry": 9, "size": 0.4},
+    "mirror flower that burned lands": {"form": 6, "symmetry": 8, "metal": 1, "weight": 0.5},
+    "moon in half a brace": {"form": 2, "built": 0.1, "spokes": 12},
+    "torn wheel spinning too fast": {"form": 0, "spokes": 12, "spin_gravity": 1.5},
+    "void-bird harbour ring": {"form": 0, "garden_part": 0.1, "weight": 0.3},
+    "bridge stub, rails to nothing": {"form": 4, "built": 0.2}
+   }
+  },
+  {
+   "name": "Rings close by",
+   "formula": "DISC",
+   "needs": "planet",
+   "items": {
+    "alternating snow and black lanes": {"ice": 1, "gaps": 30, "gap_depth": 1},
+    "ring edge ice peaks": {"clumps": 0.7, "thick": 0.001, "shepherds": 1},
+    "slot-opening moonlet": {"shepherds": 1, "gaps": 1, "gap_width": 0.02},
+    "small moon's wave train": {"arms": 4, "arm_gain": 0.9, "arm_pitch": 5},
+    "backlit ring dust": {"forward": 3, "stone_size": 1e-05},
+    "wet-snow clumped ring": {"clumps": 1, "ice": 1, "stone_size": 5},
+    "iron world's rust ring": {"ice": 0, "opacity": 0.6},
+    "twin narrow rings like wire": {"inner": 0.7, "gaps": 1, "gap_width": 0.15},
+    "sea moon's salt hoop": {"ice": 0.6, "opacity": 0.05, "gas": 0.4},
+    "dead station debris hoop": {"ice": 0, "stone_size": 2, "clumps": 0.5, "weight": 0.4},
+    "star-near hot stone ring": {"ice": 0, "heat_inner": 1200},
+    "ring younger than moss": {"opacity": 0.8, "clumps": 0.3, "weight": 0.3},
+    "ring melted to glass drops": {"stone_size": 0.005, "forward": 2.5, "heat_inner": 900, "weight": 0.3},
+    "drowned comet's steam disc": {"gas": 1, "ice": 0.5, "opacity": 0.2},
+    "broken ring, slow wave": {"warp": 0.4, "clumps": 0.6},
+    "bent-hat double-tilted ring": {"warp": 0.5, "inner": 0.5}
+   }
+  },
+  {
+   "name": "Planet-size oddities",
+   "formula": "ODDWORLD",
+   "items": {
+    "ring-shaped world with two sunrises": {"form": 1, "hole": 0.25, "liquid": 0.6, "air": 0.6, "weight": 0.2},
+    "block world, six seas": {"form": 3, "corner": 9, "liquid": 0.7, "air": 0.6, "weight": 0.15},
+    "world like a discus": {"form": 0, "flat": 0.8, "spin_time": 1.5},
+    "hollow world, inner sun": {"form": 2, "inner_light": 1, "wall": 0.02, "open_size": 0.3, "weight": 0.2},
+    "onion world of four floors": {"form": 5, "layers": 4, "gap": 0.1, "weight": 0.2},
+    "hexagon-walled world": {"cells": 20, "soft": 0, "rough": 0.05, "weight": 0.3, "form": 2},
+    "cloudy-cored crystal ball": {"faces": 1, "clear": 0.9, "inner_light": 0.2, "weight": 0.3, "form": 2},
+    "flower-opening world": {"form": 2, "open_size": 0.5, "breath": 0.1, "veins": 0.8, "weight": 0.1},
+    "bunch of grapes in orbit": {"form": 4, "parts": 24, "neck": 0.2, "weight": 0.4},
+    "furry world of mile-high threads": {"hair": 0.3, "soft": 0.4, "weight": 0.15},
+    "planet-size engine": {"machine": 1, "form": 5, "inner_light": 0.6, "weight": 0.2},
+    "world with beating veins": {"veins": 1, "pulse": 1, "inner_hue": 0.65, "weight": 0.15},
+    "nut-shell world, loose kernel": {"form": 2, "moonlet_inside": 1, "wall": 0.05, "weight": 0.15},
+    "coiled beast world": {"form": 1, "hole": 0.55, "hair": 0.1, "breath": 0.05, "weight": 0.05}
+   }
+  },
+  {
+   "name": "Broken and born worlds",
+   "formula": "BREAKUP",
+   "items": {
+    "planet with a glowing wound": {"bite": 0.4, "melt": 0.8, "inner_heat": 3000},
+    "world in four quarters": {"pieces": 4, "open": 0.6, "core_show": 1},
+    "grazing world collision": {"hit_size": 0.7, "hit_place": 80, "splash": 1, "weight": 0.3},
+    "planet's last falling hour": {"gas_tail": 1, "crack_width": 0.08, "open": 0.2, "weight": 0.3},
+    "melted world, splash hoop": {"melt": 1, "spread": 1, "moonlets": 9},
+    "ocean world's frozen halves": {"pieces": 2, "ice": 1, "sea_left": 1, "open": 0.8},
+    "red cracks, dark ball": {"crack_width": 0.05, "open": 0, "inner_heat": 1800},
+    "pieces circling a naked core": {"core_show": 1, "open": 1.5, "tumble": 1},
+    "lava-seamed healed world": {"heal": 1, "inner_heat": 1500, "crack_width": 0.03},
+    "drilled-through world": {"bite": 0.2, "cut_flat": 1, "weight": 0.1},
+    "puzzle-fitted shards": {"open": 0.1, "tumble": 0, "chains": 1, "weight": 0.15},
+    "stone and lightning planet storm": {"lightning": 1, "dust": 1, "open": 2},
+    "head-on slush ball": {"ice": 1, "melt": 1, "hit_place": 0, "hit_size": 0.8},
+    "shell pieces that fell inwards": {"open": 0, "crack_width": 0.1, "core_part": 0.7, "weight": 0.3},
+    "ring-grown moon seed": {"spread": 1, "moonlets": 1, "heal": 0.5},
+    "half world, air intact": {"bite": 0.7, "air_left": 1, "sea_left": 0.6, "weight": 0.2}
+   }
+  },
+  {
+   "name": "Storm systems of giants",
+   "formula": "STORM",
+   "needs": "gas giant",
+   "items": {
+    "three-world-wide red oval": {"size": 1.2, "arms": 2, "hue": 0.06, "life_time": 1000000},
+    "storm-swallowing white oval": {"size": 0.6, "vortices": 5, "hue": 0.2},
+    "brown barge storm": {"size": 0.4, "dark": 0.8, "twist": 1},
+    "black-eyed polar whirl": {"eye": 0.3, "wall_steep": 1, "dark": 0.7},
+    "hexagon wind that never bends": {"corners": 6, "twist": 0, "size": 1.4},
+    "square winds at a pole": {"corners": 4, "size": 1},
+    "polar ring of eight storms": {"vortices": 8, "arms": 3},
+    "storm head, planet-round wake": {"size": 0.5, "travel": 40, "vortices": 6, "lightning": 1},
+    "bright-edged dark blue spot": {"hue": 0.7, "dark": 0.9, "size": 0.8},
+    "comet-born storm": {"dark": 1, "debris": 1, "hue": 0.1, "weight": 0.4},
+    "two storms chasing": {"vortices": 2, "twist": 9},
+    "storm of glowing iron drops": {"rain": 1, "fire": 0.8, "hue": 0.07, "weight": 0.4},
+    "rose-shaped storm": {"arms": 9, "twist": 12, "hue": 0.98},
+    "eyeless slow yellow swirl": {"eye": 0.01, "twist": 5, "hue": 0.25},
+    "chain of whirls like beads": {"vortices": 8, "size": 0.4, "travel": 30},
+    "lightning-lit blue storm": {"lightning": 1, "hue": 0.68, "height": 3}
+   }
+  },
+  {
+   "name": "Skies of giants",
+   "formula": "CLOUD",
+   "needs": "gas giant",
+   "set": {"base_height": [0, 60]},
+   "items": {
+    "cloud wall a planet high": {"thick": 1.4, "heap": 1},
+    "white anvil over brown belts": {"anvil": 1, "hue": 0.17},
+    "canyon between two cloud decks": {"layer": 1, "cover": 0.6, "cells": 0.3},
+    "world-circling cloud streets": {"streets": 1, "street_gap": 0.1},
+    "fish-scale pink belt clouds": {"waves": 1, "hue": 0.97, "chroma": 0.12},
+    "red-glowing cloud gap": {"cover": 0.5, "glow": 1, "hue": 0.08},
+    "cream band gravity waves": {"waves": 1, "layer": 1, "hue": 0.2},
+    "blue haze, torn cream tops": {"eat": 0.8, "tops_rough": 1, "density": 0.1},
+    "fog honeycomb": {"cells": 1, "cover": 0.8, "layer": 0.8},
+    "glowing sky plankton clouds": {"glow": 0.8, "hue": 0.4, "weight": 0.3}
+   }
+  },
+  {
+   "name": "Lights of giant worlds",
+   "formula": "SKYGLOW",
+   "items": {
+    "world-doubling aurora crown": {"curtain_count": 12, "tall": 500, "power": 1},
+    "aurora with three moon footprints": {"curtain_count": 3, "exotic": 0.5, "move": 1},
+    "dying field's red aurora": {"oxygen": 1, "tall": 500, "power": 0.3},
+    "violet methane aurora": {"nitrogen": 1, "exotic_hue": 0.82, "exotic": 0.7},
+    "star-wind beating aurora": {"move": 1, "rays": 150, "fold": 1},
+    "giant's blue dusk band": {"gas": 5, "haze": 0.2},
+    "gold dusk with two suns": {"suns": 2, "haze": 2},
+    "twilight striped by rings": {"ring_shadow": 1, "haze": 0.6},
+    "airglow like a green thread": {"airglow": 1, "power": 0.4},
+    "torn ring meteor rain": {"meteors": 100, "ring_shadow": 1},
+    "rainbow limb above ice haze": {"halo": 1, "haze": 1.5, "absorb": 0.4},
+    "aurora of hydrogen pink": {"exotic": 1, "exotic_hue": 0.96, "power": 0.8}
+   }
+  },
+  {
+   "name": "Twin worlds",
+   "formula": "SYSTEM",
+   "set": {"bodies": [0, 3]},
+   "items": {
+    "forever-facing twin planets": {"stars": 2, "bodies": 0, "eccentric": 0},
+    "giant, close black moon": {"bodies": 1, "first": 0.01},
+    "giant, two eclipsing moons": {"bodies": 2, "tilt": 0, "resonant": 1},
+    "planet, polar-path moon": {"bodies": 1, "tilt": 25},
+    "three-world slow braid": {"stars": 3, "bodies": 0, "weight": 0.2},
+    "dwarf pair, small sparks": {"stars": 2, "bodies": 3, "moon_mass": 1e-05},
+    "once-in-a-life moon": {"eccentric": 0.6, "bodies": 1, "weight": 0.4}
+   }
+  },
+  {
+   "name": "Shadows on giants",
+   "formula": "ECLIPSE",
+   "items": {
+    "ink-drop moon shadow": {"front_size": 0.3, "shadow_length": 10},
+    "five shadows, one giant": {"fronts": 5, "front_size": 0.2, "weight": 0.3},
+    "giant eclipse, red ring": {"front_air": 1, "front_size": 4, "air_hue": 0.05},
+    "black world, red sun": {"front_size": 0.3, "light_heat": 2900},
+    "ring-shadowed night edge": {"front_ring": 1, "ring_tilt": 27, "shadow_bands": 0.4},
+    "thin gold eclipse hoop": {"front_size": 0.97, "front_air": 0.2},
+    "blue hoop, bright bead": {"front_air": 1, "air_hue": 0.65, "beads": 1, "front_size": 1.1},
+    "star peeping between worlds": {"fronts": 2, "miss": 0.4, "front_size": 1.5},
+    "eclipse with stars at noon": {"stars_seen": 1, "corona": 1, "front_size": 1.05}
+   }
+  },
+  {
+   "name": "Life as large as worlds",
+   "formula": "VOIDLIFE",
+   "needs": "deep space or gas giant",
+   "items": {
+    "moon-hiding sail": {"form": 0, "see_through": 0.1},
+    "planet ring combing net": {"form": 1, "dust_catch": 1, "holes": 0.8},
+    "ocean-long-armed bell": {"form": 3, "tendrils": 60, "tendril_length": 8},
+    "dead moon's silver coral": {"form": 2, "anchor": 1, "sheen": 0.9},
+    "thread hanging in giant air": {"form": 4, "anchor": 1, "glow": 0.6},
+    "egg of an unknown thing": {"form": 5, "holes": 0, "young_near": 0, "ice_crust": 0.5, "weight": 0.15},
+    "century-closed fan": {"form": 6, "curl": 1, "glow": 0},
+    "mother bell, young cloud": {"form": 3, "young_near": 40, "buds": 60},
+    "volcano-drinking ragged sheet": {"form": 0, "ragged": 1, "hue": 0.2},
+    "flat ring-waiting hunter": {"form": 0, "billow": 0, "sheen": 0, "weight": 0.4},
+    "shed void bell skin": {"form": 3, "dead": 1, "see_through": 0.95},
+    "light-singing bell spiral": {"form": 3, "colony": 12, "signal": 1},
+    "one-root tree grove": {"form": 2, "colony": 9, "anchor": 1},
+    "blue lace, cold star": {"form": 1, "hue": 0.68, "thin": 1, "glow": 0.5},
+    "regular-holed sheet": {"form": 0, "holes": 1, "ripple": 0, "weight": 0.3}
+   }
+  },
+  {
+   "name": "Floating giants of the cloud decks",
+   "formula": "FLOATER",
+   "needs": "life 3, gas giant, thick air",
+   "set": {"size": [0.3, 0.6]},
+   "items": {
+    "storm-wide bag beast": {"bags": 1, "bag_tall": 0.4, "weight": 0.3},
+    "forested million-bag raft": {"bags": 20, "colony": 60, "plants_on_top": 1, "weight": 0.3},
+    "belt-raking curtain feeder": {"filter": 1, "tentacles": 200, "tentacle_length": 8, "weight": 0.3},
+    "equator-ringing living ribbon": {"ribbons": 12, "bags": 12, "weight": 0.1}
+   }
+  },
+  {
+   "name": "Drift near a planet",
+   "formula": "SWARM",
+   "items": {
+    "dead station's lost bolts": {"kind": 4, "form": 2, "clumps": 0.2, "weight": 0.5},
+    "halo of small ice moons": {"kind": 1, "form": 0, "count": 200},
+    "bee-like repair swarm": {"kind": 2, "form": 0, "jitter": 1, "lights": 1},
+    "ordered grid of silent satellites": {"kind": 3, "form": 5, "order": 1, "lights": 0},
+    "ships parked for war": {"kind": 2, "form": 1, "order": 1, "light_hue": 0.05, "weight": 0.3},
+    "veil of dust-size mirrors": {"kind": 3, "form": 3, "unit": 1e-11},
+    "void fish under rings": {"kind": 5, "form": 6, "turns": 9},
+    "ten-thousand-lamp arrival fleet": {"kind": 2, "form": 4, "lights": 1, "trails": 1},
+    "struck ring stone storm": {"kind": 0, "form": 3, "collisions": 1, "speed": 5},
+    "two-way moon ferry line": {"kind": 2, "form": 2, "two_way": 1, "lanes": 2}
+   }
+  },
+  {
+   "name": "Plumes and strikes",
+   "formula": "PLUME",
+   "set": {"heat": [250, 6000]},
+   "items": {
+    "comet fireball on a giant": {"mushroom": 1, "sparks": 1, "ground_glow": 1, "heat": 6000},
+    "black smoke strike crown": {"smoke": 1, "smoke_light": 0.02, "mushroom": 1, "ash": 1},
+    "blue-umbrella moon volcano": {"mushroom": 1, "hue": 0.65, "fall": 1},
+    "four-crack ice jets": {"jets": 12, "droplets": 1, "heat": 250},
+    "air boiling off a world": {"open": 0.6, "wind": 0.9, "speed": 5000},
+    "cloud-lifting warm upwelling": {"smoke_light": 1, "open": 0.5, "heat": 300},
+    "drowned moon steam blast": {"fan": 120, "droplets": 1, "pulse": 1, "weight": 0.4}
+   }
+  },
+  {
+   "name": "Ice shells and oceans",
+   "formula": "SEA",
+   "needs": "planet",
+   "set": {"size": [0.3, 0.6], "islands": [0, 3]},
+   "items": {
+    "planet sea, one storm swell": {"eddies": 0.4, "gyres": 1},
+    "giant black tar ocean": {"liquid": 6, "clear": 0.02},
+    "dark-plated lava ocean": {"liquid": 5, "heat": 1400, "ice": 0.6, "smoke": 1},
+    "moon-bulged ocean": {"tide_bulge": 1, "froth": 0.5}
+   }
+  },
+  {
+   "name": "Dead stars and their dust",
+   "formula": "COMPACT",
+   "needs": "old star",
+   "items": {
+    "dwarf with ground-moon belt": {"kind": 0, "disc": 1, "heat": 9000},
+    "dwarf that ate a sea": {"kind": 0, "dirt_bands": 1, "gas_halo": 0.6, "weight": 0.5},
+    "neutron star's wind bubble": {"kind": 1, "wind_ring": 1, "gas_halo": 0.8},
+    "pulsar beams brushing a planet": {"kind": 1, "beam_power": 1, "beam_width": 12},
+    "magnetar in a flash": {"kind": 1, "bursts": 1, "field": 100000000000.0, "crust_glow": 1, "weight": 0.3},
+    "black ember, last red": {"kind": 0, "heat": 4000, "crystal": 1, "weight": 0.3}
+   }
+  },
+  {
+   "name": "Comets close by",
+   "formula": "TAIL",
+   "items": {
+    "one-fountain comet head": {"jets": 1, "head_size": 0.2},
+    "comet coma with nested arcs": {"shells": 6, "jets": 2},
+    "mother comet, four young": {"fragments": 5, "fragment_gap": 0.03},
+    "sunrise-waking comet": {"gas": 0.3, "jets": 1, "length": 0.4, "dust": 0.3},
+    "sooty comet with red dust": {"dust_hue": 0.06, "dust": 1, "gas": 0.1},
+    "comet with a hook-shaped tail": {"wave": 0.2, "wave_count": 1, "bands": 1, "weight": 0.3},
+    "rock's first comet tail": {"dust": 0.6, "gas": 0, "head_size": 0.02},
+    "two-horned planet air": {"rays": 2, "gas": 1, "core": 0.05}
+   }
+  },
+  {
+   "name": "Fields of single worlds",
+   "formula": "MAGNETO",
+   "items": {
+    "patchy old rock field": {"stand": 0.1, "lines": 40, "offset": 0.4},
+    "newborn dynamo field": {"lines": 6, "glow": 0.2},
+    "aurora feet of four moons": {"aurora_link": 1, "lines": 32},
+    "flare-flattened bubble": {"stand": 0.2, "shock": 1, "ripple": 0.3},
+    "ice giant's rainbow belts": {"belt_power": 1, "glow": 1, "ring_hue": 0.5},
+    "dead world's built field": {"lines": 12, "tilt": 0, "glow": 0.3, "weight": 0.3},
+    "moon in borrowed field": {"aurora_link": 1, "belt_power": 0.6, "stand": 0.3}
+   }
+  },
+  {
+   "name": "Bow waves",
+   "formula": "WAKE",
+   "items": {
+    "planet ploughing comets": {"bow_gain": 3, "puffs": 9},
+    "moon shadow in plasma": {"core_light": 0, "open": 0.2, "length": 2},
+    "wandering world, red gas": {"front_hue": 0.05, "bow_gain": 1.5},
+    "giant core burning a disc": {"heat": 100000, "bow_gain": 4, "dust": 2},
+    "stone fleet, tiny wakes": {"body": 0.005, "strands": 20}
+   }
+  },
+  {
+   "name": "Harbours and stations",
+   "formula": "STATION",
+   "needs": "tech 4",
+   "items": {
+    "cross-shaped giant port": {"wheel": 0, "trusses": 30, "symmetry": 4},
+    "drum world, inner river": {"drum": 1, "gardens": 1, "drum_long": 6},
+    "hundred-old-ship station": {"odd_parts": 6, "symmetry": 1, "spread": 0.8},
+    "star of six long piers": {"symmetry": 6, "docks": 24, "light": 1},
+    "drifting market with paper-lamp colours": {"ships_near": 60, "spread": 1, "light_hue": 0.12},
+    "abandoned wheel with open doors": {"damage": 1, "light": 0, "wheel": 1, "age": 1}
+   }
+  },
+  {
+   "name": "Hard to recognise",
+   "formula": "STORM",
+   "needs": "gas giant",
+   "set": {"size": [0.3, 0.8], "weight": 0.2},
+   "items": {
+    "ship-shy storm": {"travel": 40, "twist": 7, "weight": 0.08},
+    "storm that hunts smaller storms": {"vortices": 4, "dark": 0.8, "weight": 0.08},
+    "shadow-copying storm": {"eye": 0.3, "twist": 0, "dark": 1, "weight": 0.05}
+   }
+  },
+  {
+   "name": "Signs on worlds",
+   "formula": "GLYPH",
+   "needs": "tech 4",
+   "set": {"wear": [0.2, 0.9]},
+   "items": {
+    "moon-wide painted mark": {"picture": 1, "stroke": 0.2, "weight": 0.3, "kind": 4},
+    "pole-to-pole ruled lines": {"lines": 12, "kind": 1, "depth": 0.02},
+    "two hands of light": {"glow": 1, "symmetry": 2, "weight": 0.3, "kind": 4, "picture": 1},
+    "half-erased giant pattern": {"group": 6, "wear": 0.9, "weight": 0.5, "kind": 2}
+   }
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+{
+ "lod": 23,
+ "formulas": {
+  "SMALLFLAME": {
+   "about": "A flame, spark, ember or fuse of about 1 cm.",
+   "family": "Weather, liquid and light",
+   "math": [
+    "sheet     width(h) = base · sqrt(h) · (1 − h)^tip · (1 + flicker · n(4h − rise · t))",
+    "          low gravity (pull → 0): the sheet becomes a ball, radius = base",
+    "colour    blue = e^(−h / blue_part);   above it soot light B(λ, heat) · (1 − blue);   salts add salt_hue",
+    "dark core 1 − dark · e^(−(r / 0.3)² − (h / 0.2)²)       fuel that does not burn yet",
+    "ember     glow(p, t) = ember · ss(0.4, 0.7, fbm(p · 6 + wind · t)) under a skin of ash",
+    "sparks    path = v · t − ½ g · t²,  life 0.1 to 1 s;  fork: at the end each gives 3 to 6 children",
+    "wick      FIBRE below the flame, bends out of the sheet by curl;  pool of melt with radius melt"
+   ],
+   "inputs": {
+    "height": [0.3, 3, "of LOD log"],
+    "base": [0.05, 0.8, ""],
+    "tip": [0.3, 2.5, ""],
+    "pull": [0, 1, ""],
+    "flicker": [0, 1, ""],
+    "flicker_rate": [1, 20, "Hz log"],
+    "heat": [700, 3200, "K log"],
+    "blue_part": [0.02, 1, ""],
+    "dark": [0, 1, ""],
+    "salt": [0, 1, ""],
+    "salt_hue": [0, 1, "hue"],
+    "tongues": [1, 9, "n"],
+    "ring": [0, 1, ""],
+    "ember": [0, 1, ""],
+    "ash": [0, 1, ""],
+    "sparks": [0, 200, "n"],
+    "spark_fork": [0, 1, ""],
+    "smoke": [0, 1, ""],
+    "smoke_curl": [0, 1, ""],
+    "wick": [0, 1, ""],
+    "wick_curl": [0, 1, ""],
+    "melt": [0, 3, ""],
+    "fuel_drops": [0, 1, ""],
+    "wind": [0, 1, ""],
+    "on_liquid": [0, 1, ""],
+    "dying": [0, 1, ""],
+    "halo": [0, 1, ""],
+    "cold_light": [0, 1, ""]
+   },
+   "usual": {"pull": 1, "tongues": 1, "ring": 0, "cold_light": 0}
+  }
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "about": "How a naming zone gets its language: first a family with these odds (percent), then a language of the family by the weight in its file. \"others\" is every family that is not named here. \"language_seed\" changes which language each zone gets, not where the zones are: devtools/language_seed.sh picks it.",
+ "families": {
+  "Germanic": 30,
+  "Romance": 40,
+  "others": 30
+ },
+ "language_seed": 4012275666002901984
+}

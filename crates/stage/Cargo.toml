@@ -1,0 +1,13 @@
+[package]
+name = "ballerinas-stage"
+description = "All that the explorer and the game share on the Godot side: input, cameras, pie menus, drawing, scenes."
+version.workspace = true
+edition.workspace = true
+
+# No `GodotClass` in this crate: two extensions in one Godot project would register it twice.
+
+[dependencies]
+ballerinas-core.workspace = true
+glam.workspace = true
+godot.workspace = true
+rayon.workspace = true

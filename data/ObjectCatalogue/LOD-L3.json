@@ -1,0 +1,515 @@
+{
+ "lod": 3,
+ "size": "100 ly",
+ "groups": [
+  {
+   "name": "Parts of the arms",
+   "formula": "ARM",
+   "items": {
+    "arm segment": {},
+    "arm spur": {},
+    "arm fork": {},
+    "arm bridge": {},
+    "star-poor gap": {},
+    "inner ring": {},
+    "outer ring": {},
+    "central bar": {},
+    "bar end knot": {},
+    "dust lane": {},
+    "feather lane": {},
+    "blue arm edge": {}
+   }
+  },
+  {
+   "name": "Giant clouds",
+   "formula": "NEBULA",
+   "preset": "mass high",
+   "items": {
+    "giant molecular cloud": {},
+    "dark river cloud": {"long": 4.5},
+    "pink star-forming complex": {},
+    "blue reflection field": {},
+    "cirrus dust sheet": {"comb": 0.85, "fold": 1},
+    "smoke wall": {"fold": 1},
+    "braided gas filament": {"long": 4.5, "comb": 0.85},
+    "colliding cloud front": {},
+    "tidal gas streamer": {"long": 4.5, "comb": 0.85}
+   }
+  },
+  {
+   "name": "Star groups",
+   "formula": "CLUSTER",
+   "preset": "loose",
+   "items": {
+    "blue star association": {},
+    "runaway star spray": {},
+    "old star stream": {},
+    "central star bulge": {},
+    "great globular cluster": {},
+    "moving star family": {}
+   }
+  },
+  {
+   "name": "Bubbles",
+   "formula": "SHELL",
+   "preset": "radius high",
+   "items": {
+    "superbubble": {},
+    "chained superbubbles": {},
+    "hot gas chimney": {},
+    "broken bubble wall": {"broken_side": 1},
+    "hydrogen hole": {}
+   }
+  },
+  {
+   "name": "Signs of builders",
+   "formula": "STATION",
+   "preset": "spread wide",
+   "needs": "tech 5",
+   "items": {"chain of lit star systems": {}, "dimmed star region": {}, "beacon lattice": {}}
+  },
+  {
+   "name": "Lands of dark dust",
+   "formula": "NEBULA",
+   "set": {"hydrogen": [0, 0.3], "dust": [5, 8], "stars_inside": [0, 3]},
+   "items": {
+    "dark cloud like a rearing animal": {"warp": 1, "rough": 0.5},
+    "dark cloud with three heads": {"knots": 3, "warp": 0.7},
+    "dark cloud like a smoke pipe": {"squash": 0.4, "warp": 0.4},
+    "dark cloud with a single red eye": {"stars_inside": 1, "hydrogen": 0.3, "hole": 0.1, "cavity": 1},
+    "s-shaped dark lane": {"dark_lane": 1, "squash": 0.3, "long": 4.5, "swirl": 0.6, "limbs": 1},
+    "dark cloud torn down the middle": {"cavity": 1.5, "squash": 0.3},
+    "black island in a sea of stars": {"skin": 0.02, "warp": 0.2},
+    "dark cloud with silver edges": {"reflection": 1, "skin": 0.05},
+    "thin brown cloud that reddens stars": {"dust": 5, "skin": 0.4},
+    "dark tree with a trunk and many boughs": {"filament": 5, "gain": 3, "squash": 0.5},
+    "knotted dark rope": {"knots": 40, "squash": 0.3, "filament": 3},
+    "coal cloud, so cold that air would freeze": {"dust_heat": 10, "stars_inside": 0},
+    "dark cloud full of egg shapes": {"knots": 80, "new_stars": 0, "limbs": 1, "long": 1.3},
+    "dark cloud starting to fall in": {"flow_speed": 1, "knots": 5},
+    "soot curtain in front of a star cluster": {"squash": 0.3, "reflection": 0.3, "fold": 1},
+    "dark claw closing on a star": {"warp": 1.2, "stars_inside": 1, "curve": 0.8},
+    "dark cloud with a window": {"cavity": 1.5, "hole": 0.2, "comb": 0.85},
+    "twin dark clouds, nose to nose": {"squash": 0.5, "knots": 2},
+    "dark hollow where sound of the galaxy stops": {"rough": 0.1, "weight": 0.4},
+    "black cloud that breeds small red suns": {"new_stars": 60, "dust": 8},
+    "crumbling dark cloud under blue light": {"skin": 0.4, "gain": 3, "reflection": 0.7}
+   }
+  },
+  {
+   "name": "Bright gas lands",
+   "formula": "NEBULA",
+   "needs": "arm",
+   "set": {"hydrogen": [0.5, 1], "stars_inside": [5, 200], "size": [0.5, 2.5]},
+   "items": {
+    "cloud land like a continent with a gulf": {"dark_lane": 0.6, "cavity": 0.7},
+    "cloud land with a pelican's profile": {"warp": 0.8, "skin": 0.06, "weight": 0.5, "limbs": 5},
+    "heart-shaped gas land": {"cavity": 1.3, "hole": 0.6},
+    "soul-shaped twin beside a heart": {"cavity": 1, "squash": 0.6},
+    "flame cloud with a black trunk": {"dark_lane": 1, "dust": 7},
+    "wide red arc round a hunter's belt": {"cavity": 1.5, "hole": 0.8, "skin": 0.05},
+    "gas land with a storm of dark globules": {"knots": 80, "dust": 5},
+    "swan-necked gas land": {"squash": 0.4, "warp": 0.9},
+    "gas land with a keyhole": {"knots": 1, "dust": 8, "hole": 0.2},
+    "gas land with six nurseries along one shore": {"new_stars": 100, "skin": 0.03},
+    "gas bay under a lone hot sun": {"stars_inside": 1, "star_heat": 50000, "cavity": 0.9},
+    "gas land with a wave crest": {"filament": 2, "gain": 3, "skin": 0.02},
+    "fiery cave with teeth of dust": {"pillars": 12, "pillar_length": 0.2, "cavity": 1.4},
+    "gas land in rose, teal and gold": {"oxygen": 1, "sulphur": 1, "hydrogen": 1, "limbs": 1, "long": 1.3},
+    "washed-out gas land, near its end": {"skin": 0.4, "new_stars": 0, "cavity": 1},
+    "gas land with stars of all ages": {"stars_inside": 200, "new_stars": 100},
+    "two gas lands that share one shore": {"squash": 0.4, "dark_lane": 1, "dust": 4},
+    "shrimp-curled gas land": {"warp": 1.1, "squash": 0.5, "filament": 7, "swirl": 0.9, "limbs": 3},
+    "gas land full of blown bubbles": {"cavity": 1.5, "knots": 20, "rough": 0.9},
+    "gas land with a star chandelier": {"stars_inside": 100, "hole": 0.15, "cavity": 0.8, "limbs": 5}
+   }
+  },
+  {
+   "name": "Blue and pale clouds",
+   "formula": "NEBULA",
+   "set": {"reflection": [0.7, 1], "hydrogen": [0, 0.3], "oxygen": [0, 0.2]},
+   "items": {
+    "blue veil that a star cluster drifts through": {"stars_inside": 7, "filament": 25, "squash": 0.4, "fold": 1},
+    "pale dust like high ice cloud": {"squash": 0.3, "filament": 28, "stars_inside": 0},
+    "blue ghost with open arms": {"warp": 1, "pillars": 2, "pillar_length": 0.6, "limbs": 5},
+    "yellow haze round an old red giant": {"star_heat": 8000, "stars_inside": 1},
+    "blue iris with a dark stalk": {"stars_inside": 1, "dark_lane": 0.5, "cavity": 0.4, "limbs": 1, "long": 1.3},
+    "dust in galaxy light": {"stars_inside": 0, "dust": 1},
+    "blue pool under a dark cloud": {"dust": 6, "stars_inside": 2, "hole": 0.4, "limbs": 1, "long": 1.3},
+    "grey ripples like sand under water": {"filament": 15, "squash": 0.3, "gain": 1},
+    "blue-and-gold cloud with two suns": {"stars_inside": 2, "sulphur": 0.6},
+    "pale spindrift off a dark cloud top": {"filament": 30, "gain": 3, "skin": 0.4},
+    "self-lit red cloud": {"hydrogen": 0.3, "dust_heat": 80, "weight": 0.4},
+    "milk cloud with threads like scratches": {"filament": 30, "gain": 2, "squash": 0.3, "comb": 0.85}
+   }
+  },
+  {
+   "name": "Shapes of a nursery at work",
+   "formula": "NEBULA",
+   "needs": "arm",
+   "set": {"new_stars": [20, 100], "skin": [0.02, 0.15]},
+   "items": {
+    "line of births along a cloud edge": {"skin": 0.02, "new_stars": 100},
+    "nursery pressed between two bubbles": {"squash": 0.3, "new_stars": 80},
+    "cloud crushed by a nearby explosion": {"gain": 3, "flow_speed": 50, "squash": 0.4},
+    "nursery still wrapped, with only heat to see": {"dust": 8, "stars_inside": 60, "dust_heat": 80},
+    "nursery that just broke its wrapping": {"cavity": 0.5, "dust": 6, "stars_inside": 60},
+    "nursery that has eaten all of its cloud": {"skin": 0.15, "cavity": 1.5, "hole": 0.8},
+    "nest of red points in brown smoke": {"dust": 7, "star_heat": 8000, "new_stars": 100},
+    "nursery with a hot gas fountain": {"flow_speed": 45, "cavity": 1.2, "oxygen": 0.7},
+    "row of nurseries, young to old": {"new_stars": 60, "squash": 0.3},
+    "late nursery, one last pillar left": {"pillars": 1, "cavity": 1.5, "new_stars": 20}
+   }
+  },
+  {
+   "name": "Young star families",
+   "formula": "CLUSTER",
+   "needs": "arm",
+   "set": {"age": [1000000, 60000000], "limit": [5, 30]},
+   "items": {
+    "hot blue family with its nursery behind it": {"count": 200, "age": 3000000, "gas_left": 0.6},
+    "family that flies apart from one point": {"count": 300, "limit": 30, "sorting": 0},
+    "family with five blue suns in a sickle": {"count": 40, "stretch": 3},
+    "family missing its largest sun": {"core": 0.4, "age": 10000000},
+    "two families passing through each other": {"clumps": 2, "clump_gap": 0.5},
+    "blue family with one orange giant": {"count": 80, "age": 25000000},
+    "three belts of blue suns": {"clumps": 3, "clump_gap": 4, "stretch": 3},
+    "ten thousand red children round ten blue parents": {"count": 10000, "sorting": 0.7},
+    "family stretched to a line by the disc": {"stretch": 5, "tail_length": 4},
+    "heavy cluster, white hot and tight": {"count": 30000, "core": 0.03, "mass_top": 120},
+    "super cluster that hollowed its cloud": {"count": 100000, "gas_left": 0, "age": 4000000},
+    "family with a wreath of leftover gas": {"gas_left": 0.4, "core_hole": 0},
+    "blue snake of stars": {"stretch": 5, "clumps": 4},
+    "loose lights that share one road": {"count": 60, "stretch": 3, "limit": 30},
+    "cluster with a cluster in orbit": {"clumps": 2, "clump_gap": 3, "count": 5000},
+    "family that lost half its stars at birth": {"count": 100, "core": 0.4, "gas_left": 0},
+    "stars that lit in the wrong order": {"clumps": 5, "sorting": 0, "weight": 0.5}
+   }
+  },
+  {
+   "name": "Old star families",
+   "formula": "CLUSTER",
+   "set": {"age": [1000000000.0, 13000000000.0], "gas_left": 0},
+   "items": {
+    "gold globe with a blue centre": {"count": 100000, "blue_stragglers": 0.02},
+    "globe that turns, a little flat": {"count": 100000, "spin": 0.5, "flat": 0.7},
+    "globe with a dark swarm in its heart": {"count": 200000, "core_hole": 5000},
+    "globe with a shell of leavers": {"count": 50000, "tail_length": 1, "limit": 30},
+    "very small globe, almost only dead stars": {"count": 1000, "brightness_cut": 0.0001},
+    "loose globe like spilled salt": {"count": 20000, "core": 0.4},
+    "hard bright globe like a pearl": {"count": 300000, "core": 0.02},
+    "globe with two ages of stars": {"count": 200000, "metals": 0.3, "weight": 0.6},
+    "old open cluster of only yellow suns": {"count": 500, "mass_top": 5},
+    "cluster worn down to its double stars": {"count": 20, "binaries": 0.7},
+    "sun family, scattered but on one path": {"count": 200, "stretch": 5, "limit": 30},
+    "old cluster high over the disc": {"count": 800, "metals": 0.5},
+    "globe that the disc has shaken loose": {"count": 30000, "tail_length": 5, "stretch": 2},
+    "globe half reddened by dust": {"count": 100000, "weight": 0.7},
+    "last eight stars of a cluster": {"count": 8, "core": 0.4},
+    "globe with a white dwarf snow round it": {"count": 100000, "brightness_cut": 0.0001, "sorting": 0.7}
+   }
+  },
+  {
+   "name": "Great holes and froth",
+   "formula": "FOAM",
+   "items": {
+    "two bubbles with a flat wall between": {"bubbles": 2, "packed": 1, "wall": 0.02},
+    "bubble nest in one cloud": {"bubbles": 12, "nests": 1, "dust": 3},
+    "bubble wall with a ladder of pink arcs": {"rib": 4, "new_stars": 200, "bubbles": 4},
+    "warm hole inside a cold one": {"nested": 1, "bubbles": 2},
+    "froth in the wake of a runaway cluster": {"string": 1, "bubbles": 9},
+    "froth that touches our view on all sides": {"bubbles": 30, "size": 3, "inside_glow": 0.4},
+    "broken wall with a stream of hot gas": {"burst": 0.5, "bubbles": 2, "torn": 1},
+    "three bubbles like a clover leaf": {"bubbles": 3, "flat": 0.3},
+    "beer froth on a dark cloud": {"flat": 0.2, "bubbles": 80, "hydrogen": 1},
+    "hex-walled cloud floor": {"hexagon": 1, "packed": 1, "flat": 0.05, "dust": 3, "bent": 0.4},
+    "corner where four bubble walls meet": {"bubbles": 4, "knots": 4, "packed": 1},
+    "pressed froth between two arms of gas": {"stretch": 4, "bubbles": 40},
+    "froth of single-star bubbles": {"nests": 1, "bubbles": 20, "age": 0},
+    "bubble about to touch its neighbour": {"bubbles": 2, "packed": 0, "wall": 0.03},
+    "hot hollow like our home": {"bubbles": 2, "inside_heat": 1000000, "wall": 0.1}
+   }
+  },
+  {
+   "name": "Bubbles, one by one",
+   "formula": "SHELL",
+   "set": {"radius": [0.4, 2.5]},
+   "items": {
+    "faint red half loop": {"broken_side": 0.6, "thick": 0.1},
+    "bubble that lights up a cloud from inside": {"inner_glow": 1, "dust": 2},
+    "old remnant as wide as the sky": {"radius": 2.5, "age": 300000, "thick": 0.03},
+    "remnant with a hundred thin red hairs": {"filament": 4, "net": 40, "nitrogen": 1},
+    "soft radio bubble with no light": {"filament": 0, "thick": 0.4, "oxygen": 0},
+    "bubble with an off-centre swarm": {"spiral": 1, "centre_star": 1, "broken_side": 0.4},
+    "bubble with an open mouth": {"broken_side": 0.8, "inner_glow": 0.5},
+    "remnant that hit a wall of gas": {"broken_side": 0.5, "filament": 4, "grow": 0.25},
+    "peanut bubble": {"waist": 0.6, "bipolar": 1.5},
+    "pair of ears on a round bubble": {"bipolar": 3, "waist_width": 0.1},
+    "bubble with a rope of dust across it": {"dust": 2, "waist": 0.3},
+    "thin shell that sweeps up new stars": {"knots": 40, "thick": 0.02, "grow": 0.25},
+    "dead bubble, only a cold ring now": {"age": 1000000, "inner_glow": 0, "thick": 0.1},
+    "overlapping loops like rings from a wet cup": {"shells": 4, "shell_gap": 0.4, "spiral": 1},
+    "hypernova bubble, far too large for its age": {"radius": 2.5, "age": 2000, "grow": 1, "weight": 0.4},
+    "bubble cooling from the edge inward": {"oxygen": 1, "thick": 0.3}
+   }
+  },
+  {
+   "name": "Long gas threads",
+   "formula": "THREAD",
+   "set": {"dust": [0.5, 3], "heat": [10, 100]},
+   "items": {
+    "twisted gas thread with star seeds": {"twist": 4, "beads": 30, "bead": 4, "threads": 2},
+    "dark thread with a nursery at its end": {"source": 1, "source_place": 1, "threads": 1},
+    "bundle of gas fibres like a split rope": {"threads": 20, "uneven": 0.8, "twist": 2.5, "fan": 2.5, "branch": 1},
+    "sieve of thin gas lines across a bubble": {"threads": 80, "cross": 0.6},
+    "river system of gas, streams to one lake": {"branches": 9, "branch": 1, "source": 1, "fan": 2.5},
+    "gas thread bent into a shepherd's crook": {"bend": 0.6, "threads": 1},
+    "thread with side hairs at right angles": {"cross": 1, "cross_angle": 90, "threads": 60},
+    "snapped gas thread, both ends curling": {"kinks": 1, "bend": 0.4, "threads": 2},
+    "hot thread in cold smoke": {"heat": 100, "glow": 1, "threads": 2},
+    "arched gas bridge over a cluster": {"arch": 1, "arches": 1, "threads": 5},
+    "gas thread with nine even beads": {"beads": 9, "bead": 5, "threads": 1},
+    "faint thread that joins two dark clouds": {"threads": 1, "thin": 0.001},
+    "nerve-like gas net": {"branch": 1, "branches": 9, "bend": 0.6, "threads": 40, "cross": 0.9}
+   }
+  },
+  {
+   "name": "Magnetic threads",
+   "formula": "THREAD",
+   "needs": "magnetic field, core",
+   "set": {"radio": 1, "heat": [10000, 10000000]},
+   "items": {
+    "radio thread with a comet at its foot": {"source": 1, "source_place": 0, "threads": 1},
+    "radio threads like the teeth of a comb": {"threads": 12, "gap": 0.1, "short_side": 1},
+    "straight threads through a twisted cloud": {"bend": 0, "threads": 6, "twist": 2.5},
+    "threads that lean with a hidden wind": {"bend": 0.2, "fan": 1},
+    "thread that brightens where it bends": {"kinks": 2, "flare": 3, "threads": 2},
+    "loop pair like a pretzel": {"arches": 2, "arch": 1},
+    "threads as an open cage round the core": {"threads": 150, "arch": 0.8, "cross": 1},
+    "dying thread, bright only in its middle": {"fade": 5, "threads": 1},
+    "forked radio thread": {"branch": 0.6, "branches": 2, "threads": 1, "fan": 2.5},
+    "rope of light that hums at one pitch": {"twist": 5, "threads": 30}
+   }
+  },
+  {
+   "name": "Curtains, folds and shock fronts",
+   "formula": "SHEET",
+   "items": {
+    "lace curtain of an old blast": {"thin": 0.004, "folds": 10, "oxygen": 1, "speed": 100, "torn": 1, "layers": 4},
+    "red and teal braid of one shock": {"hydrogen": 1, "oxygen": 1, "thin": 0.004, "twist": 0.5, "layers": 4},
+    "broomstick of light with a bright star near": {"high": 0.1, "comb": 2, "thin": 0.005},
+    "cloud wall with a bright lip": {"dust": 6, "stars_on_edge": 200, "soft": 6},
+    "stairs of gas ripples like a bird's wing": {"waves": 15, "comb": 1, "wave_high": 0.15},
+    "gas tide that breaks over a dark cloud": {"rolls": 5, "roll_size": 0.3, "dust": 3},
+    "pleated blue sheet beside hot stars": {"reflection": 1, "folds": 14, "fold": 0.5, "comb": 3},
+    "torn flag of hot gas": {"torn": 0.8, "folds": 4, "back_light": 1, "fold": 0.7},
+    "thin arc of shock like a drawn bow": {"curve": 1, "thin": 0.003, "high": 0.1},
+    "two sheets that slide past each other": {"layers": 2, "layer_gap": 0.05, "rolls": 10},
+    "smoke shelf under a cluster": {"high": 0.2, "back_light": 1, "dust": 4},
+    "hanging gas icicles": {"fringe": 1, "comb": 3, "high": 0.6},
+    "sheet with a tear that shows young stars": {"torn": 0.5, "stars_on_edge": 300},
+    "rust sheet from many iron-rich blasts": {"sulphur": 1, "hue": 0.07, "dust": 2},
+    "one tall fold, dark as a cloak": {"folds": 1, "fold": 0.8, "dust": 6},
+    "wind-carved gas terraces": {"layers": 6, "comb": 1, "dust": 4},
+    "aurora-like shock over a cold cloud": {"comb": 3, "oxygen": 1, "hue": 0.4, "soft": 9}
+   }
+  },
+  {
+   "name": "Runaways and their trails",
+   "formula": "WAKE",
+   "items": {
+    "runaway blue star with a bright bow": {"core_light": 5, "bow_gain": 4, "body": 0.02},
+    "star with a ten-thousand-year trail": {"core_light": 4, "puffs": 8, "open": 0.2},
+    "pulsar that shot from its blast": {"body": 0.005, "open": 0, "speed": 1000, "strands": 1},
+    "pulsar guitar": {"neck": 0.8, "puffs": 2, "body": 0.03, "speed": 1500, "weight": 0.5},
+    "black hole towing a scarf of blue stars": {"core_light": 0, "new_stars": 300, "weight": 0.3},
+    "fast cloud with a glowing nose": {"bow_gain": 3, "bow_thick": 0.05, "speed": 200},
+    "star kicked out by the core's black hole": {"speed": 1700, "core_light": 5, "weight": 0.5},
+    "trail that wriggles behind a double star": {"turns": 5, "sway": 0.3, "core_light": 4},
+    "trail of rings, one for each hiccup": {"puffs": 12, "strands": 1},
+    "family of runaways, all from one point": {"bows": 4, "core_light": 5},
+    "rocket-shaped cloud": {"bow_gain": 1, "neck": 0.4, "tail_split": 0},
+    "warm dust shield of a hot star": {"dust": 3, "bow_thick": 0.5, "heat": 100},
+    "dead trail with nobody at its head": {"core_light": 0, "bow_gain": 0, "bare_core": 1},
+    "globule being skinned by hot wind": {"strands": 15, "dust": 3, "bare_core": 0.5}
+   }
+  },
+  {
+   "name": "Jets that cross whole clouds",
+   "formula": "JET",
+   "items": {
+    "star jet longer than its own cloud": {"length": 3, "heat": 10000, "knots": 12},
+    "jet that pierced its cloud": {"head_glow": 1, "open": 0.05},
+    "corkscrew jet of a hungry pair": {"wobble": 0.15, "turns": 6},
+    "far bow shocks of a small star": {"knots": 3, "knot_gap": 0.3, "head_size": 0.4, "head_glow": 3},
+    "black hole jet that blew a ring": {"head_size": 0.4, "head_glow": 3, "speed": 0.6},
+    "crossing jets in one crowded nursery": {"slope": 0.4, "wobble": 0.1, "weight": 0.6},
+    "flickering beam of a dead star": {"open": 0.01, "flicker": 1, "speed": 0.9},
+    "jet that goes dark and returns": {"knots": 2, "knot_gap": 0.3}
+   }
+  },
+  {
+   "name": "Dark bodies between the suns",
+   "formula": "SCATTER",
+   "needs": "deep space",
+   "set": {"own": [0, 0.4]},
+   "items": {
+    "swarm of sunless worlds thrown from one nursery": {"count": 400, "small": 1000, "large": 80000, "burst": 1},
+    "sunless giant with a train of warm moons": {"count": 9, "moons": 1, "large": 100000},
+    "comet river from star to star": {"stream": 1, "share_ice": 1, "count": 1000000, "large": 100},
+    "brown dwarf shoal, warm as hearths": {"count": 60, "small": 1000, "large": 100000, "own": 1},
+    "belt of iron worlds with no crust": {"share_rock": 1, "count": 50, "frost": 0},
+    "drift of ice worlds like floes": {"share_ice": 1, "large": 5000, "sparkle": 1},
+    "spray of rock from a broken planet system": {"burst": 1, "burst_age": 100000, "cone": 1},
+    "white dwarf swarm leaving the halo": {"count": 90, "own": 1, "speed": 300},
+    "herd of dark worlds on one shared path": {"clumps": 3, "stream": 0.8},
+    "black hole flock, seen only by bent stars": {"count": 12, "own": 0, "sparkle": 0, "weight": 0.3},
+    "worlds that eat dust as they pass": {"dust": 2, "count": 100}
+   }
+  },
+  {
+   "name": "Towns of stars",
+   "formula": "REALM",
+   "needs": "tech 5",
+   "set": {"nodes": [3, 300]},
+   "items": {
+    "triangle of three old star powers": {"realms": 3, "nodes": 60, "lamp": 3},
+    "first star town, seven suns": {"nodes": 7, "links": 6, "age": 300},
+    "chain town along a gas thread": {"line": 1, "nodes": 30, "links": 2},
+    "wheel town with an empty hub": {"rings": 1, "roads": 1, "nodes": 24},
+    "town waiting for new suns": {"rings": 2, "nodes": 90, "lamp": 1},
+    "smugglers' stars behind a dark cloud": {"nodes": 8, "lamp": 0.3, "covered": 0.5},
+    "toll stars at a narrow gap": {"line": 0.5, "nodes": 5, "traffic": 1},
+    "twin capitals, one lit and one covered": {"realms": 2, "nodes": 40, "covered": 0.5},
+    "town lit for one passing ship": {"pulse": 1, "period": 100, "weight": 0.5},
+    "star town of tangled roads": {"links": 6, "ragged": 0.8, "roads": 0.8},
+    "slow-boat town, news a century old": {"speed": 0.03, "traffic": 0.3, "nodes": 20},
+    "mine stars, stripped to their cores": {"covered": 0.8, "lamp": 0.4, "nodes": 12},
+    "green worlds planted in a spiral": {"overgrown": 0.7, "rings": 3, "nodes": 100},
+    "holy ring of nine suns": {"nodes": 9, "rings": 1, "moved": 1, "weight": 0.4},
+    "fleet home with no planets": {"nodes": 5, "traffic": 1, "size": 0.2},
+    "hermit star with keep-out lamps": {"nodes": 13, "rings": 1, "pulse": 1, "links": 0},
+    "eleven suns settled by one ship": {"nodes": 11, "links": 1, "edge": 0.5},
+    "frozen treaty line, one buoy each light year": {"line": 1, "nodes": 100, "lamp": 0.6, "realms": 2}
+   }
+  },
+  {
+   "name": "Lost towns of stars",
+   "formula": "REALM",
+   "needs": "ruin",
+   "set": {"nodes": [3, 300], "fallen": [0.6, 1], "lamp": [0, 1]},
+   "items": {
+    "star town with one gate lamp": {"fallen": 0.98, "nodes": 40, "lamp": 1},
+    "burst sun with dead towns all round it": {"scars": 1, "fallen": 1, "nodes": 20},
+    "chain town cut in the middle": {"line": 1, "fallen": 0.6, "nodes": 30},
+    "dead town that still sends its daily greeting": {"pulse": 1, "fallen": 0.95, "period": 86400},
+    "covered suns with holes in the covers": {"covered": 0.7, "fallen": 1, "nodes": 15},
+    "seven graves of one people": {"nodes": 7, "fallen": 1, "links": 1},
+    "siege ring round a dead capital": {"rings": 2, "scars": 1, "fallen": 1},
+    "garden suns with no gardener": {"overgrown": 1, "fallen": 1},
+    "quarantine lamps still red after an age": {"rings": 1, "hue": 0.02, "pulse": 0.8, "lamp": 1},
+    "towns that crept toward the arm": {"fallen": 0.7, "edge": 0.6, "line": 0.6},
+    "unfinished ring of moved suns": {"rings": 1, "moved": 0.6, "fallen": 1},
+    "three layers of ruins on one star road": {"realms": 3, "gap": 0, "line": 1}
+   }
+  },
+  {
+   "name": "Great works in the gas",
+   "formula": "STATION",
+   "needs": "tech 5",
+   "set": {"spread": [0.4, 1], "wheel": 0, "spin_gravity": 0, "rock_base": 0},
+   "items": {
+    "gas mill at the edge of a nebula": {"tanks": 40, "trusses": 25, "ships_near": 40},
+    "dam that holds a gas river": {"trusses": 30, "panels": 60, "symmetry": 1},
+    "nursery built as a ring": {"symmetry": 12, "light": 1},
+    "lens as wide as a star cluster": {"panels": 60, "panel_size": 1, "symmetry": 6, "weight": 0.4},
+    "scaffold round a dying supergiant": {"trusses": 30, "damage": 0.2, "ships_near": 50},
+    "wind fence that shields a planet system": {"panels": 50, "symmetry": 8, "light": 0.2},
+    "star net that slows a runaway sun": {"trusses": 30, "symmetry": 4, "engine": 1, "weight": 0.4},
+    "dead gas mill with its pipes frozen": {"tanks": 40, "damage": 1, "light": 0},
+    "monument of black plates in open space": {"panels": 9, "light": 0, "split_levels": 2},
+    "choir of radio dishes that face the core": {"dishes": 8, "symmetry": 8, "antennas": 20},
+    "burnt works of a burst star": {"damage": 1, "trusses": 20, "age": 1},
+    "colour lamps hung in a dark cloud": {"light": 1, "light_hue": 0.5},
+    "listening post in the quietest place": {"antennas": 20, "light": 0, "ships_near": 0},
+    "gravel road for slow freighters": {"symmetry": 1, "tanks": 10, "light": 0.5}
+   }
+  },
+  {
+   "name": "Cloud life",
+   "formula": "SPACELIFE",
+   "needs": "nebula or deep space",
+   "set": {"weight": 0.15},
+   "items": {
+    "gas grazers in a long line": {"members": 200, "long": 2, "eaten": 0.8},
+    "glowing kelp that roots in a dark cloud": {"tendrils": 80, "tendril_length": 5, "glow": 0.7},
+    "mantle with stars caught in its folds": {"star_held": 1, "lobes": 6, "wings": 2},
+    "lantern shoal that swims in waves": {"members": 5000, "pulse": 1, "glow": 1},
+    "nebula moth drawn to a blue star": {"wings": 4, "wing_size": 2, "long": 1},
+    "hunter that looks like a dark lane": {"see_through": 0, "long": 6, "shy": 0, "glow": 0},
+    "brood of ten small bells under one large": {"members": 11, "bell": 1, "beat": 0.3},
+    "frost web between comet swarms": {"linked": 1, "members": 700, "skin": 0.02},
+    "drifting hide, all holes, long dead": {"dead": 1, "veins": 3, "fill": 0},
+    "cloud that folds up when a ship comes": {"shy": 1, "curl": 1, "lobes": 4},
+    "eye-spotted disc that turns to watch": {"eyespots": 12, "lobes": 1, "long": 0.3},
+    "seed fountain on a bubble's rim": {"seeds": 200, "branch": 5},
+    "slow duel of two tentacled clouds": {"members": 2, "tendrils": 80, "shy": 0},
+    "blue mat on a dark cloud": {"members": 4000, "long": 0.3, "hue": 0.6},
+    "hexagon colony, wall to wall": {"lobes": 6, "linked": 1, "members": 3000, "weight": 0.1},
+    "thing with a dead star heart": {"star_held": 1, "dead": 0, "glow": 0.4, "branch": 5},
+    "cloud that copies its neighbour": {"curl": 0.5, "see_through": 0.6}
+   }
+  },
+  {
+   "name": "Strange places among the stars",
+   "formula": "CLUSTER",
+   "set": {"weight": 0.15},
+   "items": {
+    "cluster set out like a grid": {"count": 64, "sorting": 0},
+    "cluster with every star the same colour": {"count": 200, "mass_top": 5},
+    "cluster turning like one solid thing": {"spin": 0.5, "count": 500},
+    "cube of eight blue suns": {"count": 8, "age": 5000000, "clumps": 1},
+    "cluster where all stars went dark but one": {"count": 3, "brightness_cut": 1},
+    "sphere of stars with none inside": {"core": 0.4, "limit": 3, "count": 400},
+    "stars that always face you": {"count": 40},
+    "cluster younger than its own planets": {"age": 1000000, "gas_left": 0},
+    "double cluster, one the mirror of the other": {"clumps": 2, "clump_gap": 3, "count": 300},
+    "swarm that hides one missing star": {"count": 90, "core_hole": 10}
+   }
+  },
+  {
+   "name": "Short arms and lanes near you",
+   "formula": "ARM",
+   "set": {"length": [0.3, 3]},
+   "items": {
+    "spur with a bright tip": {"dust_depth": 5, "taper": 0, "young_part": 0.8},
+    "dust lane that forks round a cluster": {"spurs": 2, "dust_depth": 4, "spur_angle": 35},
+    "bright shoulder of an arm": {"clump": 2, "young_part": 0.8, "width": 0.4},
+    "comb of dust feathers": {"spurs": 12, "dust_depth": 3, "width": 0.06},
+    "star bridge, one cluster wide": {"width": 0.04, "clump": 2},
+    "thin dark lane with a pink hem": {"dust_depth": 5, "pink_regions": 25, "dust_width": 0.06},
+    "blue causeway between two dark clouds": {"young_part": 1, "width": 0.08, "dust_depth": 2},
+    "dust lane broken like a dashed line": {"clump": 3, "clump_size": 0.15, "dust_depth": 4},
+    "arm bank where stars slow down and crowd": {"clump": 1.5, "taper": 0.2, "young_part": 0.4},
+    "stub of a dead spur, only yellow suns": {"young_part": 0, "length": 0.4},
+    "gas lane of the bar, rushing inward": {"pitch": 5, "dust_depth": 5, "kink": 0},
+    "s-bend lane near the core": {"kink": 0.5, "twist": 0.5, "dust_depth": 5}
+   }
+  },
+  {
+   "name": "Echoes and flashes",
+   "formula": "SHELL",
+   "set": {"thick": [0.02, 0.08], "wind_power": 0, "grow": [0.4, 1]},
+   "items": {
+    "light echo that unrolls like a rose": {"spiral": 3, "shells": 3, "dust": 2},
+    "echo ring that skips from cloud to cloud": {"broken_side": 0.7, "dust": 2},
+    "blue ring after a gamma flash": {"bipolar": 0, "rough": 0.02, "weight": 0.4},
+    "death echo on an old ring": {"shells": 2, "shell_gap": 0.2},
+    "echo from before the ice age": {"thick": 0.02, "inner_glow": 0},
+    "x-ray rings on dust sheets": {"shells": 8, "shell_gap": 0.1},
+    "arc of warm dust where the flash passed": {"broken_side": 0.9, "dust": 2},
+    "silver echo in a dark cloud's caves": {"rough": 0.2, "knots": 40, "dust": 2}
+   }
+  }
+ ]
+}

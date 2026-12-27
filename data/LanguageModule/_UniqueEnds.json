@@ -1,0 +1,154 @@
+{
+ "about": "Endings that close no other ending of any language (data_tools.py unique-ends). They make L1 and L2 names unique. A change here renames those things.",
+ "ends": {
+  "Akkadian": [
+   "arrukin", "assur", "istar", "ninurta", "sarri", "atum", "itum", "utum", "ihum", "attum", "immu", "ubbu"
+  ],
+  "Arabic": [
+   "aniyah", "awiyah", "iyyah", "uriyah", "dhah", "udah", "arah", "ayrah", "aymah", "ubah", "ayda", "ayn"
+  ],
+  "Basque": [
+   "etxea", "tegi", "aga", "zabal", "mendi", "iturri", "berria", "gorri", "beltz", "zuri", "ondo", "alde"
+  ],
+  "Chinese": [
+   "angzhou", "angshan", "uzhou", "inzhou", "zhuang", "ingshan", "engde", "anjiang", "angyang", "uanghe", "iaoling",
+   "xiang"
+  ],
+  "Click": ["k'ap", "t'ok", "p'ot", "t'kip", "ak'i", "t'kot", "k'up", "t'kit", "k'it", "t'kap", "k'ok", "p'ik"],
+  "Czech": [
+   "ovice", "etice", "enice", "atice", "hradec", "imerice", "ichov", "islav", "omysl", "hradiste", "mezirici",
+   "kostelec"
+  ],
+  "Drone": [
+   "oomundo", "uumolo", "moondu", "wumboo", "ngoom", "nguun", "duum", "loomu", "uumbo", "undoo", "umoo", "ohuum"
+  ],
+  "Dutch": [
+   "kerke", "drecht", "waarde", "meer", "egem", "wijk", "woude", "zijl", "sluis", "voort", "voorde", "broek"
+  ],
+  "Egyptian": [
+   "hotep", "neferu", "akhet", "wadjet", "djeser", "netjer", "sekhem", "hathor", "sobek", "djehuty", "tawy",
+   "setau"
+  ],
+  "English": [
+   "borough", "minster", "chester", "thwaite", "ington", "bourne", "bridge", "hampton", "combe", "worth", "field",
+   "thorpe"
+  ],
+  "Finnish": [
+   "jarvi", "koski", "lahti", "niemi", "arinen", "saari", "joki", "maki", "salmi", "vaara", "kyla", "lampi"
+  ],
+  "French": [
+   "ville", "court", "villers", "mont", "eaux", "vaux", "euil", "ieres", "illac", "gnac", "igny", "gney"
+  ],
+  "Georgian": [
+   "tsqaro", "tsminda", "tsikhe", "kalaki", "ubani", "sopeli", "khevi", "stavi", "sheni", "reti", "kheti", "neti"
+  ],
+  "German": [
+   "hausen", "weiler", "kirchen", "heim", "itz", "hofen", "bronn", "dorf", "stedt", "stadt", "reuth", "fels"
+  ],
+  "Glass": [
+   "lyssa", "silin", "vesh", "nyss", "issel", "shaly", "vyn", "filen", "elys", "ilsa", "yshen", "ynes"
+  ],
+  "Greek": [
+   "opoulos", "oupoli", "opoli", "okastro", "ymnos", "ochori", "onisi", "ovouni", "opetra", "opyrgos", "okampos",
+   "otamia"
+  ],
+  "Hawaiian": [
+   "halani", "lualei", "ikaloa", "akapuu", "waina", "ohonua", "amoku", "umalu", "uanui", "unahele", "aiakea",
+   "anahou"
+  ],
+  "Hebrew": ["ayim", "avim", "alim", "arim", "hama", "elim", "onim", "otim", "eret", "elet", "eshet", "amot"],
+  "Hindi": [
+   "nagar", "ganj", "garh", "gaon", "ipur", "khera", "ghat", "sarai", "mandi", "dwar", "prayag", "tal"
+  ],
+  "Hungarian": [
+   "falva", "haza", "hegy", "varos", "ujfalu", "vasarhely", "miklos", "szallas", "telek", "keresztur", "ujvar",
+   "szeg"
+  ],
+  "Icelandic": [
+   "fjordur", "jokull", "dalur", "stadir", "eyri", "vellir", "vollur", "holmur", "hofn", "fell", "foss", "eyjar"
+  ],
+  "Indonesian": [
+   "pinang", "rejo", "mulyo", "harjo", "agung", "karta", "kerto", "negara", "mangu", "bumi", "sari", "wangi"
+  ],
+  "Irish": [
+   "achadh", "bhaile", "ardagh", "clogher", "connell", "macross", "shannon", "bofin", "bunion", "haunis", "kenny",
+   "larney"
+  ],
+  "Italian": [
+   "ignano", "ugnano", "agliano", "asco", "zzano", "asca", "iglio", "iglia", "ezzo", "uzzo", "accio", "ucci"
+  ],
+  "Japanese": ["shima", "jima", "gawa", "kawa", "oka", "yama", "zawa", "sawa", "mura", "machi", "hashi", "bashi"],
+  "Korean": ["cheon", "seong", "yeong", "neung", "eup", "gang", "dong", "gok", "jeong", "heung", "bong", "hwa"],
+  "Latin": [
+   "dunum", "magus", "durum", "iacum", "anum", "onium", "inium", "entum", "etum", "ellum", "ernum", "uvium"
+  ],
+  "Lithuanian": [
+   "iskes", "iskis", "iskiai", "enai", "kalnis", "onys", "aiciai", "unai", "uciai", "eliai", "eikiai", "ininkai"
+  ],
+  "Maori": [
+   "whenua", "moana", "rangi", "manga", "iti", "whare", "waka", "tapu", "roa", "puke", "wai", "manawa"
+  ],
+  "Mongolian": [
+   "khairkhan", "tsagaan", "khangai", "tolgoi", "ovoo", "bulag", "nuur", "shiree", "delger", "khaan", "dalai",
+   "mandal"
+  ],
+  "Nahuatl": [
+   "altenango", "huacan", "oztoc", "titlan", "tepec", "tepetl", "xochitl", "calco", "calli", "cinco", "tzinco",
+   "tzingo"
+  ],
+  "Nordic": [
+   "fjord", "sund", "kobing", "koping", "oya", "stad", "strup", "strand", "torp", "lund", "hamn", "havn"
+  ],
+  "Old English": [
+   "hamstede", "ceaster", "mynster", "burna", "ingaham", "burh", "byrig", "brycg", "leah", "ingas", "hyrst",
+   "hlaew"
+  ],
+  "Persian": [
+   "estan", "andaran", "aqan", "ijan", "shahr", "aneh", "ahan", "adeh", "ayeh", "dasht", "darreh", "gerd"
+  ],
+  "Polish": ["owice", "ewice", "zyce", "szcz", "szyn", "czyn", "brzeg", "borz", "bork", "grod", "nica", "niki"],
+  "Portuguese": ["zinho", "zinha", "inhos", "inhas", "eiro", "eiros", "eiras", "elhe", "ilha", "uba", "enco", "oes"],
+  "Quechua": [
+   "pampa", "bamba", "marca", "cocha", "urco", "huasi", "mayo", "tambo", "pata", "orcco", "ccasa", "puquio"
+  ],
+  "Romanian": [
+   "esti", "ovita", "avita", "aneasa", "reni", "iceni", "nita", "usani", "oara", "iteni", "ului", "eanca"
+  ],
+  "Russian": [
+   "ovskoye", "inskoye", "yevka", "ovka", "gorsk", "inka", "yevo", "yanka", "ishche", "ishchi", "zersk", "vodsk"
+  ],
+  "Serbian": [
+   "ovac", "evac", "inac", "ovci", "ljevo", "evci", "injci", "anci", "enac", "jane", "polje", "gradac"
+  ],
+  "Spanish": [
+   "zuela", "uelos", "illos", "illas", "illejo", "ejos", "anzos", "uentes", "eros", "anzo", "atejo", "ueda"
+  ],
+  "Strange": ["aeoa", "ieul", "oanu", "uiel", "leoa", "eiosa", "aulia", "ouen", "iaeo", "naoi", "seua", "riae"],
+  "Swahili": [
+   "mbasa", "ndani", "angani", "etoni", "indini", "ondoni", "mwingu", "ngoni", "kwale", "unguru", "umbwe", "umba"
+  ],
+  "Tamil": [
+   "palayam", "puram", "kottai", "pettai", "oor", "pattinam", "mangalam", "patti", "kudi", "kulam", "malai",
+   "nallur"
+  ],
+  "Thai": [
+   "nakhon", "charoen", "phisai", "sawan", "udom", "thani", "buri", "kaeo", "khiri", "rung", "chai", "daeng"
+  ],
+  "Turkish": [
+   "hisar", "sehir", "pinar", "kale", "agac", "kaya", "kopru", "koy", "dere", "tepe", "bahce", "pazar"
+  ],
+  "Vietnamese": [
+   "giang", "duong", "phuoc", "thanh", "uyen", "thuy", "khanh", "truong", "trach", "huong", "nghia", "quang"
+  ],
+  "Welsh": [
+   "ystwyth", "fynydd", "mynydd", "gwyngyll", "llechid", "llyfni", "ddewi", "deilo", "ffynnon", "ffordd", "eglwys",
+   "ddulas"
+  ],
+  "Yoruba": [
+   "omosho", "eokuta", "ogbo", "ijesa", "gbede", "ijebu", "odo", "oyo", "igbo", "agbo", "ogun", "ohun"
+  ],
+  "Zulu": [
+   "thini", "weni", "ngeni", "mbeni", "umbili", "thonjeni", "hleni", "lwini", "hlanga", "ndlovu", "hlophe", "khulu"
+  ]
+ }
+}

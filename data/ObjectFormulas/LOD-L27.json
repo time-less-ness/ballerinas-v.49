@@ -1,0 +1,57 @@
+{
+ "lod": 27,
+ "formulas": {
+  "CAPSID": {
+   "about": "Viruses, cages and other shells that build themselves from equal parts.",
+   "family": "Small things",
+   "math": [
+    "shell     20 triangle faces;  T = h² + h·k + k²;  knobs = 10 · T + 2, on the faces as a bent hexagon net",
+    "          12 corners have 5 neighbours, all others have 6;   long: move the two halves apart along the axis",
+    "helix     rod form: part i at angle 2π i / per_turn, height i · rise;   soft rods bend by fbm",
+    "coat      soft skin round the shell: R · (1 + wobble · fbm);  spikes on Fibonacci points, end form by knob",
+    "tail      tube + base plate with 6 corners + legs with one knee;  squeeze: length · (1 − 0.5 · fire)",
+    "build     parts come one at a time:  part i is there if i < built · n;  loose parts dance near it (Brownian)",
+    "crowd     many: hexagon crystal if order is near 1, a cloud if near 0;   on a host: tails point to it"
+   ],
+   "inputs": {
+    "size": [0.3, 3, "of LOD log"],
+    "h": [0, 12, "n"],
+    "k": [0, 12, "n"],
+    "long": [0.5, 12, "log"],
+    "rod": [0, 1, ""],
+    "per_turn": [3, 40, ""],
+    "rise": [0.01, 0.3, ""],
+    "bend": [0, 1, ""],
+    "knobs": [0, 1, ""],
+    "knob_size": [0.02, 0.4, ""],
+    "corner_posts": [0, 1, ""],
+    "spikes": [0, 200, "n"],
+    "spike_length": [0, 0.6, ""],
+    "spike_knob": [0, 1, ""],
+    "coat": [0, 1, ""],
+    "wobble": [0, 0.3, ""],
+    "hair": [0, 1, ""],
+    "tail": [0, 4, ""],
+    "tail_width": [0.02, 0.4, ""],
+    "tail_bend": [0, 1, ""],
+    "legs": [0, 12, "n"],
+    "leg_length": [0, 2, ""],
+    "fire": [0, 1, ""],
+    "open": [0, 1, ""],
+    "empty": [0, 1, ""],
+    "thread_out": [0, 1, ""],
+    "built": [0, 1, ""],
+    "crowd": [1, 5000, "n log"],
+    "order": [0, 1, ""],
+    "on_host": [0, 1, ""],
+    "made": [0, 1, ""],
+    "hue": [0, 1, "hue"],
+    "knob_hue": [0, 1, "hue"],
+    "film": [0, 1, ""],
+    "clear": [0, 1, ""],
+    "glow": [0, 1, ""]
+   },
+   "usual": {"rod": 0, "tail": 0, "crowd": 1, "built": 1, "made": 0}
+  }
+ }
+}

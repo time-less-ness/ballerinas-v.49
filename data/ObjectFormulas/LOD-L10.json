@@ -1,0 +1,91 @@
+{
+ "lod": 10,
+ "formulas": {
+  "PLUME": {
+   "about": "Things that rise or shoot: fire, smoke, geysers, flares, steam.",
+   "family": "Weather, liquid and light",
+   "math": [
+    "centre(s) = up · (rise · s − g · s² / 2) + wind · s²;   radius(s) = base + open · s",
+    "density   = E(d / radius, 0, 1) · ss(0, 1, fbm(q − up · speed · t) + 1 − s)",
+    "heat(s)   = heat · e^(−cool · s);   colour = heat colour + smoke · (1 − heat)",
+    "plasma    : the centre line is a loop between two feet: h(x) = height · sqrt(1 − x²)"
+   ],
+   "inputs": {
+    "height": [0.3, 3, "of LOD log"],
+    "base": [0.005, 0.4, ""],
+    "open": [0, 0.6, ""],
+    "speed": [0.1, 1000000, "m/s log"],
+    "fall": [0, 1, ""],
+    "wind": [0, 1, ""],
+    "heat": [200, 20000000, "K log"],
+    "cool": [0.2, 8, ""],
+    "smoke": [0, 1, ""],
+    "smoke_light": [0.02, 1, ""],
+    "sparks": [0, 1, ""],
+    "curl": [0, 1, ""],
+    "pulse": [0, 1, ""],
+    "pulse_time": [0.1, 100000, "s log"],
+    "jets": [1, 12, "n"],
+    "fan": [0, 180, "deg"],
+    "loop": [0, 1, ""],
+    "threads": [1, 60, "n"],
+    "droplets": [0, 1, ""],
+    "ash": [0, 1, ""],
+    "lightning": [0, 1, ""],
+    "hue": [0, 1, "hue"],
+    "flame_tongues": [1, 12, "n"],
+    "ground_glow": [0, 1, ""],
+    "mushroom": [0, 1, ""]
+   }
+  },
+  "STARFACE": {
+   "about": "A part of the face of a star, near enough to see it boil.",
+   "family": "Space",
+   "math": [
+    "cells     v = cell2(q) − cell1(q),  q = bend(surface / cell_size, warp);   light = 1 + cell_gain · v;   lanes between are cooler",
+    "          a cell lives cell_life, then a new hash:  mix two sets by ss of time",
+    "spot      dark core r < 0.45, then a skirt of `threads` bright radial threads:  E(fract(threads · φ / 2π), 0.5, 0.2) · (1 − r)",
+    "bright    net at the lanes:  faculae · E(v, 0, 0.1) · (1 − cosμ)                    stronger near the limb",
+    "field     lines from + spots to − spots:  arches over the ground, height = foot_gap / 2;   dark ropes where the sign changes",
+    "wave      Σ_i ring_gain · sin(k · d_i − ω · t) · e^(−d_i / reach)                  from each flare",
+    "heat      T(p) = heat · light^0.25;   colour B(λ, T)"
+   ],
+   "inputs": {
+    "size": [0.3, 3, "of LOD log"],
+    "heat": [2300, 100000, "K log"],
+    "cell_size": [0.001, 0.8, "of size log"],
+    "cell_gain": [0, 1, ""],
+    "cell_life": [0.01, 1000, "days log"],
+    "warp": [0, 1, ""],
+    "big_cells": [0, 1, ""],
+    "spots": [0, 60, "n"],
+    "spot_size": [0.01, 0.5, ""],
+    "spot_dark": [0, 0.95, ""],
+    "threads": [20, 300, "n"],
+    "spot_pairs": [0, 1, ""],
+    "bridge": [0, 1, ""],
+    "faculae": [0, 1, ""],
+    "ropes": [0, 12, "n"],
+    "rope_length": [0.05, 1, ""],
+    "arches": [0, 60, "n"],
+    "arch_height": [0.01, 0.5, ""],
+    "spikes": [0, 1, ""],
+    "spike_height": [0.005, 0.1, ""],
+    "waves": [0, 6, "n"],
+    "ring_gain": [0, 1, ""],
+    "reach": [0.1, 2, ""],
+    "bands": [0, 12, "n"],
+    "band_shear": [0, 1, ""],
+    "soot": [0, 1, ""],
+    "soot_hue": [0, 1, "hue"],
+    "metal_patch": [0, 1, ""],
+    "metal_hue": [0, 1, "hue"],
+    "hole": [0, 1, ""],
+    "flares": [0, 10, "per hour"],
+    "curve": [0, 1, ""],
+    "swirl": [0, 1, ""]
+   },
+   "notes": "The camera sees the light as if through a dark filter."
+  }
+ }
+}

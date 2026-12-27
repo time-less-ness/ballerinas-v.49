@@ -1,0 +1,16 @@
+[package]
+name = "ballerinas-tools"
+description = "The command `ballerinas`: lists, checks, speed, and pictures without an engine."
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "ballerinas"
+path = "src/main.rs"
+
+[dependencies]
+ballerinas-core.workspace = true
+glam.workspace = true
+png = "0.18.1"
+rayon.workspace = true
+serde_json = "1"
