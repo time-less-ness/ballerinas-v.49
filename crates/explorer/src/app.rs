@@ -130,7 +130,9 @@ struct App {
     dice: u64,
     frames: u32,
     /// For --bench: frames, seconds, and milliseconds of the two processors
-    sums: [f64; 4],
+    sums: [f64; 5],
+    /// For --bench in space: the lines of the gas, for how long they are the same, and all seconds
+    steady: (f32, f64, f64),
     worst: f64,
     facts_wait: f32,
     robot: Option<Robot>,
@@ -209,7 +211,7 @@ impl Explorer {
         let Some(a) = &mut self.it else { return };
         let Some(file) = a.args.shot.clone() else { return };
         // the first frames have no fonts and no shaders yet; a moving thing must be in the middle of a beat
-        if a.flown == 0 && (a.frames < 40 || !a.settled()) {
+        if a.flown == 0 && (a.frames < 40 || !a.settled() || a.in_space() && !a.space.as_ref().unwrap().calm()) {
             return;
         }
         if a.args.flight > 0 {
@@ -229,29 +231,37 @@ impl Explorer {
 }
 
 impl Explorer {
-    /// --bench: the mean of 60 frames, about 2 seconds with the start. The view stands still in space.
+    /// --bench: the mean of 60 frames, about 2 seconds with the start. The view stands still in space. There it waits until
+    /// the number of lines of the gas is steady (6 seconds at most), or the mean is of pictures of different sizes.
     fn bench(&mut self, dt: f64) {
         let Some(a) = self.it.as_mut().filter(|a| a.args.bench) else { return };
         let mut server = RenderingServer::singleton();
         let port = a.camera.get_viewport().expect("a window").get_viewport_rid();
-        let gas = a.space.as_ref().map(|s| s.gas_port());
+        let gas = a.space.as_ref().map(|s| s.gas_cost());
         if a.frames == 1 {
             DisplayServer::singleton().window_set_vsync_mode(VSyncMode::DISABLED);
             server.viewport_set_measure_render_time(port, true);
-            if let Some(p) = gas {
-                server.viewport_set_measure_render_time(p, true);
-            }
         }
-        if a.frames > 60 {
+        let lines = a.space.as_ref().filter(|_| a.in_space()).map(|s| s.glow_lines() as f32);
+        a.steady.2 += dt;
+        if let Some(l) = lines {
+            if l != a.steady.0 && a.steady.2 < 6.0 {
+                a.steady = (l, 0.0, a.steady.2);
+                a.sums = [0.0; 5];
+                a.worst = 0.0;
+            }
+            a.steady.1 += dt;
+        }
+        if a.frames > 60 && (lines.is_none() || a.steady.1 > 0.8 || a.steady.2 > 6.0) {
             a.worst = a.worst.max(dt);
             let s = &mut a.sums;
-            for (s, v) in s.iter_mut().zip([1.0, dt, server.viewport_get_measured_render_time_cpu(port), server.viewport_get_measured_render_time_gpu(port) + gas.map_or(0.0, |p| server.viewport_get_measured_render_time_gpu(p))]) {
+            for (s, v) in s.iter_mut().zip([1.0, dt, server.viewport_get_measured_render_time_cpu(port), server.viewport_get_measured_render_time_gpu(port) + gas.unwrap_or(0.0), gas.unwrap_or(0.0)]) {
                 *s += v;
             }
         }
         if a.sums[0] >= 60.0 {
-            let [n, s, cpu, gpu] = a.sums;
-            let lines = a.space.as_ref().filter(|_| a.in_space()).map_or(String::new(), |s| format!(", gas {} lines", s.glow_lines()));
+            let [n, s, cpu, gpu, gas] = a.sums;
+            let lines = a.space.as_ref().filter(|_| a.in_space()).map_or(String::new(), |s| format!(", gas {:.2} ms at {} lines", gas / n, s.glow_lines()));
             println!("bench: {:.2} ms a frame, the slowest {:.1} (drawing: CPU {:.2}, GPU {:.2}), {} triangles{lines}", s / n * 1000.0, a.worst * 1000.0, cpu / n, gpu / n, a.triangles());
             a.args.bench = false;
             self.quit(0);
@@ -436,7 +446,8 @@ impl App {
             // a new order of random things for each start, but not for the robot
             dice: if args.self_test > 0 { 1 } else { Time::singleton().get_unix_time_from_system() as u64 },
             frames: 0,
-            sums: [0.0; 4],
+            sums: [0.0; 5],
+            steady: (0.0, 0.0, 0.0),
             worst: 0.0,
             facts_wait: 0.0,
             robot: (args.self_test > 0).then(|| Robot::new(args.self_test)),
@@ -760,7 +771,7 @@ impl App {
         let flies = self.flies;
         if self.space.is_none() {
             let mut root = self.camera.get_parent().expect("a parent").cast::<Node3D>();
-            self.space = Some(Space::new(&mut root, atlas)?);
+            self.space = Some(Space::new(&mut root, atlas, self.args.voxels)?);
         }
         let s = self.space.as_mut().unwrap();
         let goal = self.view.goal(atlas);

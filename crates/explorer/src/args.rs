@@ -26,6 +26,8 @@ pub struct Args {
     pub help: bool,
     /// No text
     pub bare: bool,
+    /// PROTOTYPE: nebulae, shells and sheets from voxels, and no mean of many frames
+    pub voxels: bool,
     /// Part 1 or 2; 0: none
     pub self_test: u8,
     /// Seconds: with `shot`, the moment of the movement (3 if none); in space, the clock of the planets
@@ -68,6 +70,7 @@ Arguments of the explorer:
   --select=NAME    in space: select the thing with this name (as its card shows it)
   --map=NAME       draw the galaxy from this picture in data/GalaxyMap (a PNG); none: the formula
   --menu=K         start with the menu N, P or V open
+  --gas=KIND       in space: steps, or voxels (a prototype: no mean of many frames)
   --card, --help-screen, --bare
   --weather=KIND   on a land: this weather (showers, thunder, snow, dust, fog, drizzle, heat ...)
   --rough=F        how ragged edges are on a land and a stage: 0 none, 1 as made
@@ -83,7 +86,7 @@ impl Args {
     }
     pub fn parse(args: impl IntoIterator<Item = String>, atlas: &Atlas) -> Result<Self, String> {
         let view = View { item: atlas.search("ash gull")[0], seed: 7, world: 0, me: 1, mode: Mode::One, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
-        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, self_test: 0, bench: false, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, weather: None };
+        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, voxels: false, self_test: 0, bench: false, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, weather: None };
         let mut chosen = false;
         for arg in args {
             let bad = |why: &str| format!("{arg}: {why}");
@@ -137,6 +140,7 @@ impl Args {
                 "--move" if v.is_empty() => a.view.moves = true,
                 "--card" if v.is_empty() => a.card = true,
                 "--help-screen" if v.is_empty() => a.help = true,
+                "--gas" => a.voxels = match v { "voxels" => true, "steps" => false, _ => return Err(bad("must be voxels or steps")) },
                 "--bare" if v.is_empty() => a.bare = true,
                 "--self-test" => a.self_test = match v { "" | "1" => 1, "2" => 2, _ => return Err(bad("must be 1 or 2")) },
                 "--flight" => a.flight = real(v)?.clamp(0.0, 10.0) as u32,

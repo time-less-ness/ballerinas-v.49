@@ -184,6 +184,14 @@ impl Stars {
     pub fn clouds(&self) -> impl Iterator<Item = &Gas> {
         self.layers.iter().flat_map(|l| &l.clouds)
     }
+    /// The picture that has the dust: it is another one in each frame
+    pub fn dust(&mut self, picture: &Variant) {
+        self.shader.set_shader_parameter("glow", picture);
+        for s in std::iter::once(&mut self.core).chain(self.layers.iter_mut().flat_map(|l| &mut l.sheets)) {
+            s.look.set_shader_parameter("glow", picture);
+            s.inner.set_shader_parameter("glow", picture);
+        }
+    }
     pub fn core_clouds(&self) -> &[Gas] {
         &self.core_clouds
     }

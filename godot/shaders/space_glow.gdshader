@@ -46,6 +46,29 @@ uniform vec4 cloud_sun[192];
 global uniform vec4 hole_lens;
 global uniform float hole_far;
 
+// The picture of the frame before, and where its eye was. A ray has few steps, and this mean of many frames has many.
+uniform sampler2D before_ : filter_linear, repeat_disable;
+uniform vec3 before_right;
+uniform vec3 before_up;
+uniform vec3 before_back;
+uniform vec2 before_slope;
+uniform vec3 moved;                                         // from the old eye to the eye, for 1 of `view`
+uniform float fresh = 1.0;                                  // the part of this frame in the mean; 1: there is no old picture
+// PROTOTYPE (--gas=voxels): what is there, for a NEBULA, SHELL, SHEET or THREAD. A block of VOXELS^3 for each cloud, its slices
+// side by side. What the four numbers are: `make_voxel`.
+uniform sampler2D voxels : filter_linear, repeat_disable;
+uniform int bake = -1;                                      // this pass makes the block of this cloud
+// ... and each cloud has a picture of its own, all in one texture. A graphics card has many cores, but the clouds of one
+// pixel wait for each other; clouds side by side do not. PARTS: this pass draws them. Then `picture` lays them together.
+const int PARTS = -2;
+uniform sampler2D part_picture : filter_linear, repeat_disable;
+uniform int by_parts = 0;                                      // `picture` reads them
+uniform vec4 cloud_part[48];                                // place and size of its picture in `part_picture`, in pixels; 0: not in view
+uniform vec4 cloud_from[48];                                // its place on the screen; pixels of it for one pixel there
+uniform vec2 screen = vec2(1.0);                            // pixels
+varying flat int which;
+uniform vec4 lots = vec4(0.0, 0.5, 0.5, 0.0);               // other places on the rays in each frame: steps, x, y, parts
+
 const float WIDE = 110.0;
 const float NEAR = 0.22;                                    // the most of `near_eye`, in radii of the cloud
 
@@ -457,8 +480,737 @@ vec3 unwound(vec3 x, vec4 T) {
 }
 
 // One cloud: its light, and what comes through it
-vec4 cloud(vec3 d, int i, float lot) {
+// ---- PROTOTYPE: NEBULA, SHELL, SHEET and THREAD from voxels, and JET with the same kind of steps
+const float VOXELS = 64.0;
+const float SHEETS = 8.0;                                   // slices in a row of a block
+const vec2 BLOCKS = vec2(8.0, 6.0);                         // blocks in the picture; `BLOCKS` in glow.rs
+const float ROOM = 1.12;                                    // the block is so much larger than the box of the cloud
+
+// SHELL: how far it is to the outer shell, two kinds of noise, and its radius in this way from the middle.
+// (Not the gas: a shell can be thinner than a voxel. The way to it is smooth, so the shell stays thin and exact.)
+vec4 shell_voxel(vec3 p, int i) {
+	float size, q = shell(p, i, size);
+	return vec4((q - 1.0) * size, mist_at(p * 0.33 + cloud_noise[i].yzx), size);
+}
+// SHEET: how far it is to the first sheet, along z; the gas behind the shock, its colour; how fast the way changes
+vec4 sheet_voxel(vec3 p, int i) {
+	vec2 n, m;
+	float body = sheet_body(p, 0.0, i, n, m), z = curtain(p, i), e = 0.02;
+	vec3 slant = vec3(curtain(p + vec3(e, 0.0, 0.0), i), curtain(p + vec3(0.0, e, 0.0), i), curtain(p + vec3(0.0, 0.0, e), i)) - z;
+	return vec4(z, body * (0.4 + m.y), n.x, clamp(length(slant) / e, 1.0, 8.0));
+}
+// THREAD: a place across the bundle, in the turn of the twist
+vec2 across(vec3 p, int i) {
+	vec2 e = p.yz - bundle(p.x, i);
+	float t = 3.1416 * cloud_b[i].z * p.x;
+	return cloud_b[i].z > 0.0 ? mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * e : e;
+}
+// THREAD: the middle of thread `j` at `x`, and how bright it is there (z), with its beads (w)
+vec4 one_thread(float x, int j, int i) {
+	vec4 A = cloud_a[i], B = cloud_b[i], C = cloud_c[i];
+	vec3 s = cloud_noise[i].xyz;
+	float u = fract(float(j) * 0.618 + s.y * 3.7), v = fract(float(j) * 0.755 + s.z * 5.3), row = float(j) - 0.5 * (A.x - 1.0);
+	float y = row * A.z * (1.0 + A.w * 0.7 * (u - 0.5)), open = 1.0 + 0.5 * B.w * (x + 1.0);
+	float away = cloud_half[i].w * 0.35 * sq(max(x - (1.4 * v - 0.7), 0.0)) * (u < 0.5 ? -1.0 : 1.0);
+	vec2 c = vec2(y * open + away, (v - 0.5) * 0.7 * A.z * open) + B.x * 0.05 * vec2(sin(5.0 * x + 6.3 * u), cos(4.0 * x + 6.3 * v));
+	if (cloud_d[i].x > 0.0) {
+		float a = 3.1416 * cloud_d[i].y * x + 6.2832 * float(j) / max(A.x, 1.0);
+		c = mix(c, (0.25 * A.x * A.z + 0.02) * vec2(cos(a), sin(a)), cloud_d[i].x);
+	}
+	float ends = 0.97 * mix(1.0, 0.45 + 0.55 * u, 0.5 * A.w) * (1.0 - 0.6 * cloud_near[i].w * float(j) / max(A.x, 1.0));
+	float bead = C.y > 0.5 ? C.x * exp(-sq((fract(x * 0.5 * C.y + v) - 0.5) / 0.10)) : 0.0;
+	return vec4(c, exp(-2.6 * sq(x / ends)) * exp(-C.z * 0.5 * abs(x - (u - 0.5))) * (0.45 + 0.8 * v), bead);
+}
+// THREAD: how far it is to the nearest thread, the wide thin gas of all threads, the part of every second one, a noise.
+// (The threads themselves can be thinner than a voxel: `voxel_line` draws them.)
+vec4 thread_voxel(vec3 p, int i) {
+	vec4 A = cloud_a[i];
+	vec3 s = cloud_noise[i].xyz;
+	vec2 e = across(p, i);
+	float near_ = 9.0, all = 0.0, other = 0.0, w = A.y, n = mist_at(vec3(p.x * 0.9, p.yz * 0.6) + s).x;
+	for (int j = 0; j < int(A.x + 0.5); j++) {
+		vec4 T = one_thread(p.x, j, i);
+		float r = length(e - T.xy), one = T.z * (exp(-sq(r / (4.0 * w))) + 0.25 * exp(-sq(r / (12.0 * w + 0.03)))) * 0.035 / w;
+		near_ = min(near_, r);
+		all += one;
+		if (j % 2 == 1) other += one;
+	}
+	if (cloud_c[i].w > 0.0) {
+		float t = cloud_limit[i].w, g = max(A.z, 0.06), g0 = dot(vec2(p.x, e.x), vec2(sin(t), -cos(t)));
+		near_ = min(near_, length(vec2(g0 - clamp(round(g0 / g), -6.0, 6.0) * g, e.y)));
+	}
+	return vec4(near_, all * 0.35 * ridge(mist_at(p * vec3(1.0, 2.6, 2.6) + s).y) * (0.35 + 1.3 * n), other / max(all, 1e-6), n);
+}
+// One voxel: the mean of 4 places in it, so it has no detail that is smaller than itself.
+// NEBULA: the smooth shape, the threads, the light of its star that comes there, the thin gas.
+vec4 make_voxel(vec2 uv, int i) {
+	int form = int(cloud_x[i].w + 0.5);
+	vec2 at = floor(uv * VOXELS * SHEETS), tile = floor(at / VOXELS);
+	vec3 cell = vec3(at - tile * VOXELS, tile.x + SHEETS * tile.y);
+	vec3 s = cloud_noise[i].xyz, lay;
+	vec4 sum = vec4(0.0);
+	for (int k = 0; k < 4; k++) {
+		vec3 o = vec3(k == 1 || k == 2 ? 0.75 : 0.25, k == 1 || k == 3 ? 0.75 : 0.25, k >= 2 ? 0.75 : 0.25);
+		vec3 p = ((cell + o) / VOXELS * 2.0 - 1.0) * cloud_limit[i].xyz * ROOM;
+		if (form != 0) {
+			sum += form == 1 ? shell_voxel(p, i) : (form == 4 ? sheet_voxel(p, i) : thread_voxel(p, i));
+			continue;
+		}
+		float haze, more, shape = nebula(p, i, haze, lay) - hollows(p, i, lay, more);
+		vec3 q = p * min(cloud_b[i].w, 18.0) * 0.13;
+		float threads = 0.65 * ridge(mist_at(q + s).x) + 0.35 * ridge(mist_at(q * 2.2 - s).y);
+		vec3 to = cloud_star[i].xyz - p;
+		float away = max(length(to), 1e-4), step_ = min(away, 0.5) * 0.2, stop = 0.0;
+		for (int j = 1; j <= 4; j++) stop += smoothstep(-0.3, 0.4, nebula_soft(p + to / away * step_ * float(j), i));
+		sum += vec4(max(shape, -1.5), threads, exp(-(0.35 + 0.6 * cloud_c[i].z) * stop * step_ * 2.0), haze);
+	}
+	return sum / 4.0;
+}
+// `p` in the block, 0 to 1. The voxels go over into each other: each one is a soft globe that touches the next.
+vec4 voxel(vec3 p, int block) {
+	vec3 g = clamp(p, vec3(0.0), vec3(1.0)) * VOXELS;
+	vec2 base = vec2(float(block % int(BLOCKS.x)), float(block / int(BLOCKS.x))) * VOXELS * SHEETS + clamp(g.xy, vec2(0.5), vec2(VOXELS - 0.5));
+	float z = clamp(g.z - 0.5, 0.0, VOXELS - 1.0), z0 = min(floor(z), VOXELS - 2.0);
+	vec2 a = vec2(mod(z0, SHEETS), floor(z0 / SHEETS)), b = vec2(mod(z0 + 1.0, SHEETS), floor((z0 + 1.0) / SHEETS));
+	vec2 size = BLOCKS * VOXELS * SHEETS;
+	return mix(textureLod(voxels, (base + a * VOXELS) / size, 0.0), textureLod(voxels, (base + b * VOXELS) / size, 0.0), z - z0);
+}
+// The steps are short at the surface and long in empty and deep gas, by the smooth shape: so they change smoothly too.
+// Detail that is smaller than two steps is not read. So nothing depends on where a step ends, and nothing boils.
+vec4 voxel_cloud(vec3 d, int i, out float where) {
 	vec3 c = cloud_at[i].xyz;
+	where = length(c);
+	float b0 = dot(c, d), wide_ = cloud_z[i].w;
+	vec3 low = c - d * b0;
+	vec4 tide = cloud_tide[i];
+	bool torn = tide.z > 0.0;
+	if (torn) wide_ = min(wide_, 1.5);
+	float size_ = torn ? length(cloud_long[i].xy) : 1.0;
+	if (dot(low, low) >= sq(size_ + wide_) || b0 < -size_ - wide_) return vec4(0.0, 0.0, 0.0, 1.0);
+	mat3 own = transpose(mat3(cloud_x[i].xyz, cloud_y[i].xyz, cloud_z[i].xyz));
+	vec3 limit = (torn ? cloud_long[i].xxy : cloud_limit[i].xyz) + wide_, from = torn ? -low : own * -low, way = torn ? d : own * d;
+	vec3 f1 = from / limit, w1 = way / limit;
+	float a = dot(w1, w1), b = dot(f1, w1), h = b * b - a * (dot(f1, f1) - 1.0);
+	if (h <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+	h = sqrt(h);
+	float t = max((-b - h) / a, -b0), t1 = (-b + h) / a;
+	int block = int(cloud_long[i].w + 0.5) - 1;
+	float px = slope.y / 200.0, near_eye = min(NEAR, 0.6 / max(cloud_noise[i].w, 1e-6)), strong = cloud_y[i].w;
+	vec3 s = cloud_noise[i].xyz, box = cloud_limit[i].xyz * ROOM, light = vec3(0.0);
+	vec4 near = cloud_near[i], mid = cloud_mid[i], far = cloud_far[i], A = cloud_a[i], B = cloud_b[i], C = cloud_c[i];
+	float through = 1.0, old = 0.0, before = -1.5, amp = 0.55 * (0.3 + 0.8 * A.z), way_ = 0.0, all = 0.0;
+	for (int n = 0; n < 300 && through > 0.02 && t < t1; n++) {
+		vec3 x = from + way * t, p = x;
+		float edge_ = 1.0;
+		if (torn) {
+			edge_ = 1.0 - smoothstep(0.5, 1.0, length(x / limit));
+			p = own * unwound(x, tide);
+		}
+		vec3 u = p / box;
+		float out_ = max(max(abs(u.x), abs(u.y)), abs(u.z)), dot_ = px * max(b0 + t, 0.001);
+		float shape = -1.5, detail = 0.0, dt, haze, gas = 0.0, dark = 0.0;
+		vec3 lay, tint = vec3(0.0);
+		vec4 V = vec4(-1.5, 0.0, 1.0, 0.0);
+		if (out_ < 1.0) {
+			V = voxel(u * 0.5 + 0.5, block);
+			shape = V.x;
+			haze = V.w;
+			// the skin, and deeper gas, which is fuzzier: also by how much gas is before it
+			float skin = smoothstep(-1.1, -0.5, shape) * (1.0 - 0.95 * smoothstep(0.0, 0.5, shape));
+			// (shorter from near, where the same detail has more pixels)
+			float least = max(1.2 * dot_, 0.012 * clamp(sqrt(max(b0 + t, 0.0)), 0.3, 1.0)) * (1.0 + 4.0 * (1.0 - through));
+			dt = 1.0 / mix(1.0 / 0.09, 1.0 / min(least, 0.09), skin);
+		} else {
+			nebula(p, i, haze, lay);
+			dt = 0.09 + 0.25 * (out_ - 1.0);
+		}
+		float w = 0.5 * (old + dt);
+		vec3 from_star = p - cloud_star[i].xyz;
+		float away2 = dot(from_star, from_star), suns_light = 0.0;
+		for (int j = 0; j < int(cloud_d[i].x + 0.5); j++) {
+			vec4 S = cloud_sun[4 * i + j];
+			float y = length(p - S.xyz) / S.w;
+			suns_light += cloud_e[i][j] * 3.5 * exp(-5.0 * max(y - 1.0, 0.0)) / (y * y + 0.15);
+		}
+		if (shape > -1.0) {
+			float more;
+			body_way(vec3(p.xy, p.z / cloud_half[i].w), i, lay);
+			lay = normalize(lay * vec3(1.0, 1.0, cloud_half[i].w) + 1e-6);
+			lay = normalize(mix(lay, WIND * sign(dot(lay, WIND) + 1e-6), 0.6 * cloud_star[i].w));
+			hollows(p, i, lay, more);
+			detail = fine(p, lay, max(dot_, max(dt, old)), amp, shape + 0.35, 1.0 - shape, i, more);
+			shape += detail;
+		}
+		// (Not thinner from near, though its edge is soft there: a thin skin on fine detail boils.)
+		float rim = sheet_in(before - RIM, shape - RIM, 0.10 + 0.5 * B.z);
+		before = shape;
+		float pillar = C.x > 0.5 && shape + B.x * 0.8 > -0.5 ? pillars(p, i) * smoothstep(-0.5, 0.0, shape + B.x * 0.8) : 0.0;
+		if (shape > -0.35 || pillar > 0.0 || rim > 0.01) {
+			float dense = smoothstep(-0.35, 0.40 + B.z, shape) * exp((0.6 + near.w) * (V.y - 0.75) + clamp(2.4 * detail - 0.25, -4.0, 1.2));
+			if (mid.w > 0.0) dense += 1.1 * mid.w * smoothstep(0.75, 1.0, mist_at(p * 1.9 - s.yzx).x) * smoothstep(-0.2, 0.3, shape);
+			float shine = V.z * (far.w > 0.5 ? 0.16 / (away2 + 0.05) : 0.9) * cloud_d[i].y + suns_light;
+			float lane = C.w > 0.0 ? C.w * exp(-sq((dot(p, vec3(0.35, 0.80, 0.45)) + 0.55 * (mist_at(p * 0.6 + s).y - 0.5)) / 0.09)) : 0.0;
+			dense *= 1.0 - pillar;
+			dark = C.z * (far.w > 0.5 ? 0.55 : 1.0) * dense + 14.0 * pillar + 14.0 * lane * smoothstep(-0.3, 0.4, shape);
+			gas = dense * (0.35 + 0.65 * min(dense, 2.0)) * (shine + 0.03) + 3.0 * pillar * (1.0 - pillar) * min(shine, 1.2);
+			gas += RIM_LIGHT * rim * (1.0 - pillar) * (shine + 0.03);
+			float hot = shine / (shine + 0.45);
+			tint = hot > 0.5 ? mix(mid.rgb, near.rgb, 2.0 * hot - 1.0) : mix(far.rgb, mid.rgb, 2.0 * hot);
+		}
+		float weak = haze * 0.45 * ((far.w > 0.5 ? 0.16 / (away2 + 0.12) : 0.35) * cloud_d[i].y + 0.08 * suns_light);
+		tint = mix(tint, mix(far.rgb, mid.rgb, 0.5), weak / (weak + gas + 1e-5));
+		gas += weak;
+		dark += 0.10 * C.z * haze;
+		float end = (1.0 - smoothstep(0.35, 1.0, length(p / (cloud_limit[i].xyz + wide_)))) * edge_ * (1.0 - exp(-sq(max(b0 + t, 0.0) / near_eye)));
+		vec3 more_ = through * tint * gas * end * strong * w;
+		light += more_;
+		all += more_.r + more_.g + more_.b;
+		way_ += (more_.r + more_.g + more_.b) * max(b0 + t, 0.0);
+		through *= exp(-(dark + 0.15 * gas) * end * w);
+		old = dt;
+		t += dt;
+	}
+	if (all > 1e-9) where = way_ / all;
+	float sum = dot(light, vec3(0.3, 0.5, 0.2)) + 1e-6;
+	return vec4(light * (1.0 - exp(-1.4 * sum)) / (1.4 * sum), through);
+}
+
+// What the voxels say. Out of the block: the nearest voxel, and the way to it. There is only thin, even gas.
+vec4 film_at(vec3 p, int form, int block, vec3 box) {
+	vec3 near_ = clamp(p, -box, box), away = p - near_;
+	vec4 V = voxel(near_ / box * 0.5 + 0.5, block);
+	V.x += form == 1 ? length(away) : away.z;
+	return V;
+}
+// `sheet_in` for `count` sheets at 0, gap, 2 gap ... together. When they are nearer than they are wide, their light runs
+// into one body, and it is the same as an integral. Else only the nearest three count.
+float stack_in(float a, float b, float w, float gap, float count) {
+	if (gap < w) {
+		float end = (count - 0.5) * gap, begin = -0.5 * gap;
+		vec4 t = tanh(1.2 * vec4(a - begin, b - begin, end - a, end - b) / w);
+		return 0.443 * w / gap * (t.x + t.y + t.z + t.w);
+	}
+	float sum = 0.0, c = clamp(round(0.5 * (a + b) / gap), 0.0, count - 1.0);
+	for (float l = max(c - 1.0, 0.0); l <= min(c + 1.0, count - 1.0); l += 1.0) sum += sheet_in(a - l * gap, b - l * gap, w);
+	return sum;
+}
+// SHELL and SHEET: thin skins. The steps are short near a skin, by the way to it, and long elsewhere. The light of a skin
+// is counted between the two ends of a step, so it is never lost, and what changes along it is read where the ray meets it.
+vec4 voxel_film(vec3 d, int i, out float where) {
+	vec3 c = cloud_at[i].xyz;
+	where = length(c);
+	float b0 = dot(c, d), wide_ = cloud_z[i].w;
+	vec3 low = c - d * b0;
+	vec4 tide = cloud_tide[i];
+	bool torn = tide.z > 0.0;
+	if (torn) wide_ = min(wide_, 1.5);
+	float size_ = torn ? length(cloud_long[i].xy) : 1.0;
+	if (dot(low, low) >= sq(size_ + wide_) || b0 < -size_ - wide_) return vec4(0.0, 0.0, 0.0, 1.0);
+	mat3 own = transpose(mat3(cloud_x[i].xyz, cloud_y[i].xyz, cloud_z[i].xyz));
+	vec3 limit = (torn ? cloud_long[i].xxy : cloud_limit[i].xyz) + wide_, from = torn ? -low : own * -low, way = torn ? d : own * d;
+	vec3 f1 = from / limit, w1 = way / limit;
+	float a = dot(w1, w1), b = dot(f1, w1), h = b * b - a * (dot(f1, f1) - 1.0);
+	if (h <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+	h = sqrt(h);
+	float t = max((-b - h) / a, -b0), t1 = (-b + h) / a;
+	int block = int(cloud_long[i].w + 0.5) - 1, form = int(cloud_x[i].w + 0.5);
+	float px = slope.y / 200.0, near_eye = min(NEAR, 0.6 / max(cloud_noise[i].w, 1e-6)), strong = cloud_y[i].w;
+	vec3 s = cloud_noise[i].xyz, box = cloud_limit[i].xyz * ROOM, light = vec3(0.0);
+	vec4 near = cloud_near[i], mid = cloud_mid[i], far = cloud_far[i], A = cloud_a[i], B = cloud_b[i], C = cloud_c[i], X = cloud_e[i];
+	float through = 1.0, way_ = 0.0, all = 0.0, h0 = cloud_half[i].x;
+	// the fine detail moves a skin by about so much; the skins are from the first to the last
+	float amp = form == 1 ? min(1.5 * B.x + 0.02, 0.12) : min(0.04 + 1.5 * A.x, 0.1);
+	float last = form == 1 ? max(B.y - 1.0, B.w > 0.0 ? B.w : 0.0) : 0.0, gap = max(mid.w, 1e-3), top = (near.w - 1.0) * gap;
+	vec3 p1 = from + way * t, turn_axis = axis_of(s, 3);
+	if (torn) p1 = own * unwound(p1, tide);
+	vec4 V1 = film_at(p1, form, block, box);
+	float after = form == 1 ? 1.0 + V1.x / V1.w : V1.x;
+	for (int k = 0; k < 220 && through > 0.02 && t < t1; k++) {
+		vec3 p0 = p1;
+		vec4 V0 = V1;
+		float before = after, dot_ = px * max(b0 + t, 0.001);
+		// how far it is to the nearest skin, with its fine detail
+		float clear;
+		if (form == 1) {
+			float turn = B.w > 0.0 ? fract(atan(p0.y, p0.x) / 6.2832 + 0.5) : 0.0;
+			clear = abs(before - 1.0 + (clamp(round((1.0 - before) / B.z - turn), 0.0, last) + turn) * B.z) * V0.w;
+		} else {
+			clear = abs(before - clamp(round(before / gap), 0.0, near.w - 1.0) * gap);
+			// between the sheets of a stack no step is shorter than a part of the gap: the light of each one is exact
+			clear = (near.w > 1.5 ? max(clear, 0.5 * gap) : clear) / V0.w;
+		}
+		float least = max(1.2 * dot_, 0.012 * clamp(sqrt(max(b0 + t, 0.0)), 0.3, 1.0)) * (1.0 + 4.0 * (1.0 - through));
+		// where the sheet gives so little light that you can hardly see it, the steps are long
+		if (form == 4) least *= 1.0 + 6.0 * (1.0 - smoothstep(0.0, 0.06, V0.y * strong * cloud_at[i].w));
+		float most = 0.15 + 0.30 * max(length(p0 / box) - 1.0, 0.0);
+		float dt = min(min(least + 0.4 * clear, max(most, least)), t1 - t);
+		vec3 x = from + way * (t + dt);
+		float edge_ = 1.0, hit = t + 0.5 * dt;
+		p1 = x;
+		if (torn) {
+			edge_ = 1.0 - smoothstep(0.5, 1.0, length(x / limit));
+			p1 = own * unwound(x, tide);
+		}
+		V1 = film_at(p1, form, block, box);
+		float gas = 0.0, dark = 0.0, sharp = max(dot_, dt);
+		vec3 tint = vec3(0.0), p = 0.5 * (p0 + p1);
+		vec4 V = 0.5 * (V0 + V1);
+		if (form == 1) {
+			after = 1.0 + V1.x / V1.w;
+			float size = V.w, gate = 1.0 - smoothstep(2.0 * amp, 3.0 * amp, max(max(after - 1.0, 1.0 - (max(B.y - 1.0, B.w) + 1.0) * B.z - after), 0.0));
+			if (gate > 0.0) {
+				vec3 out_ = normalize(p1 + 1e-6), lay = normalize(mix(normalize(cross(out_, turn_axis) + 1e-6), out_, X.z));
+				after += gate * fine(p1, lay, sharp, amp, 1e9, 1e9, i, 1.0);
+			}
+			float q = 0.5 * (before + after);
+			float turn = B.w > 0.0 ? fract(atan(p.y, p.x) / 6.2832 + 0.5) : 0.0;
+			float one = clamp(round((1.0 - q) / B.z - turn), 0.0, last), place = 1.0 - (one + turn) * B.z, off = (q - place) / B.x;
+			float part = cross_at(before - place, after - place);
+			vec3 at = mix(p0, p1, part);
+			float thin = max(B.x * (1.0 - 0.2 * mid.w), dot_ / size), lit = 0.0;
+			float j0 = clamp(round((1.0 - max(before, after)) / B.z - turn), 0.0, last), j1 = clamp(round((1.0 - min(before, after)) / B.z - turn), j0, min(last, j0 + 4.0));
+			for (float j = j0; j <= j1; j += 1.0) {
+				float z = 1.0 - (j + turn) * B.z;
+				lit += (0.5 * sheet_in(before - z, after - z, thin) + 0.13 * sheet_in(before - z, after - z, 3.5 * thin + 0.05)) / thin * B.x * exp(-0.35 * j);
+			}
+			lit += 0.30 * B.x * exp(-2.0 * abs(q - 1.0)) * (0.2 + 1.3 * V.y) * (1.0 - 0.6 * mid.w * smoothstep(0.0, 0.4, 1.0 - q)) * exp(-0.35 * one);
+			if (lit > 1e-5) {
+				float net = C.x > 0.0 ? ridge(mist_at(at * C.y * 0.11 + s.zxy).x) * ridge(mist_at(at * C.y * 0.17 - s).y) : 0.0;
+				gas = lit * (0.30 + 0.15 * C.x + 1.9 * C.x * net) * (0.45 + 1.1 * mist_at(at * near.w * 0.09 + s).y) / (1.0 + 0.8 * C.x);
+			}
+			gas *= mix(1.0, smoothstep(-0.35, 0.55, dot(at / max(length(at), 1e-4), cloud_star[i].xyz) + 1.2 * (V.z - 0.5)), C.z);
+			float fill = C.w > 0.0 && q < 1.3 ? C.w * exp(-2.5 * q * q) * (0.35 + 1.1 * ridge(mist_at(p * 1.3 - s).x)) * (1.0 - smoothstep(0.9, 1.3, q)) : 0.0;
+			dark = gas * far.w * 1.2;
+			gas = gas * 0.085 / max(B.x * size, 0.01) + 0.6 * fill;
+			float wr = max(0.012, 0.5 * dot_), extra = 0.0;
+			for (int j = 0; j < int(X.x + 0.5); j++) {
+				float up_ = j == 0 ? 0.0 : (j == 1 ? 0.45 : -0.45) * h0, R = h0 * (j == 0 ? 0.62 : 0.42);
+				extra += 0.09 / wr * thread_in(vec2(length(p0.xy) - R, p0.z - up_), vec2(length(p1.xy) - R, p1.z - up_), wr);
+			}
+			vec3 tip = vec3(0.0, 0.0, h0 * (1.0 + A.x) * 1.08);
+			extra += X.w * 2.5 * (exp(-dot(p - tip, p - tip) / 0.004) + exp(-dot(p + tip, p + tip) / 0.004));
+			tint = off < 0.0 ? mix(mid.rgb, near.rgb, min(-off, 1.0)) : mix(mid.rgb, far.rgb, min(off, 1.0));
+			tint = mix(tint, near.rgb, fill / (fill + gas + 0.01));
+			tint = mix(tint, near.rgb, extra / (extra + gas + 1e-5));
+			gas += extra;
+		} else {
+			after = V1.x;
+			float w = max(A.x, dot_);
+			float gate = 1.0 - smoothstep(2.0 * amp, 3.0 * amp, abs(after - clamp(round(after / gap), 0.0, near.w - 1.0) * gap));
+			gate *= smoothstep(0.02, 0.06, V1.y * strong * cloud_at[i].w);
+			if (gate > 0.0) after += gate * fine(p1, normalize(vec3(0.15, 1.0, 0.0)), sharp, amp, 1e9, 1e9, i, 1.0);
+			// the soft light of all layers together: the voxels know enough about it
+			float at = clamp(0.5 * (before + after) / gap, 0.0, near.w - 1.0), many = max(near.w - 1.0, 1.0);
+			float g = (0.12 * stack_in(before, after, 3.0 * w + 0.02, gap, near.w) + 0.025 * stack_in(before, after, 8.0 * w + 0.10, gap, near.w)) * 0.13 / w;
+			g *= 1.1 * V.y * exp(-3.5 * at / max(near.w, 7.0));
+			vec3 lit = g * mix(mix(near.rgb, mid.rgb, smoothstep(0.25, 0.65, V.z)), far.rgb, near.w > 1.5 ? at / many : 0.3);
+			gas = g;
+			// the sheets themselves: only those that this step meets, with their pattern
+			vec2 n, m;
+			bool merged = gap < w;
+			float l0 = max(ceil((min(before, after) - 2.0 * w) / gap), 0.0), l1 = min(floor((max(before, after) + 2.0 * w) / gap), near.w - 1.0);
+			if (merged && l1 >= l0) l0 = l1 = round(at);
+			for (float layer = l0; layer <= min(l1, l0 + 7.0); layer += 1.0) {
+				float z = layer * gap;
+				g = 0.5 * (merged ? stack_in(before, after, w, gap, near.w) : sheet_in(before - z, after - z, w)) * 0.13 / w;
+				if (g < 1e-4) continue;
+				g *= sheet_body(mix(p0, p1, cross_at(before - z, after - z)), layer, i, n, m);
+				gas += g;
+				lit += g * mix(mix(near.rgb, mid.rgb, smoothstep(0.25, 0.65, n.x)), far.rgb, near.w > 1.5 ? layer / many : smoothstep(0.45, 0.8, m.y));
+			}
+			float soft = V.y * 0.35 * behind_in(before, after, 3.0 + C.w);
+			gas += soft;
+			lit += soft * mix(near.rgb, mid.rgb, smoothstep(0.25, 0.65, V.z));
+			tint = lit / max(gas, 1e-6);
+			dark = far.w * 0.35 * gas;
+		}
+		float end = (1.0 - smoothstep(0.35, 1.0, length(p / (cloud_limit[i].xyz + wide_)))) * edge_ * (1.0 - exp(-sq(max(b0 + hit, 0.0) / near_eye)));
+		vec3 more_ = through * tint * gas * end * strong * dt;
+		light += more_;
+		all += more_.r + more_.g + more_.b;
+		way_ += (more_.r + more_.g + more_.b) * max(b0 + hit, 0.0);
+		through *= exp(-(dark + 0.15 * gas) * end * dt);
+		t += dt;
+	}
+	if (all > 1e-9) where = way_ / all;
+	float sum = dot(light, vec3(0.3, 0.5, 0.2)) + 1e-6;
+	return vec4(light * (1.0 - exp(-1.4 * sum)) / (1.4 * sum), through);
+}
+
+// JET: how wide the hollow round it is
+float hollow(float z, int i) {
+	vec4 A = cloud_a[i];
+	float h = abs(z), bowl = 0.5 * A.y * pow(h + 1e-12, A.z), cone = 0.09 * h + 1e-12;
+	return 2.6 * (A.x + bowl * cone / (bowl + cone)) + 0.03 * h / (h + 0.3);
+}
+// JET and THREAD: thin lines. The light of a line is counted between the two ends of a step, so it is never lost. The steps
+// are short near a line or a skin, by the way to it. A jet is made of exact forms and has no voxels.
+vec4 voxel_line(vec3 d, int i, out float where) {
+	vec3 c = cloud_at[i].xyz;
+	where = length(c);
+	float b0 = dot(c, d), wide_ = cloud_z[i].w;
+	vec3 low = c - d * b0;
+	vec4 tide = cloud_tide[i];
+	bool torn = tide.z > 0.0;
+	if (torn) wide_ = min(wide_, 1.5);
+	float size_ = torn ? length(cloud_long[i].xy) : 1.0;
+	if (dot(low, low) >= sq(size_ + wide_) || b0 < -size_ - wide_) return vec4(0.0, 0.0, 0.0, 1.0);
+	mat3 own = transpose(mat3(cloud_x[i].xyz, cloud_y[i].xyz, cloud_z[i].xyz));
+	vec3 limit = (torn ? cloud_long[i].xxy : cloud_limit[i].xyz) + wide_, from = torn ? -low : own * -low, way = torn ? d : own * d;
+	vec3 f1 = from / limit, w1 = way / limit;
+	float a = dot(w1, w1), b = dot(f1, w1), h2 = b * b - a * (dot(f1, f1) - 1.0);
+	if (h2 <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+	h2 = sqrt(h2);
+	float t0 = max((-b - h2) / a, -b0), t1 = (-b + h2) / a, t = t0;
+	int block = int(cloud_long[i].w + 0.5) - 1, form = int(cloud_x[i].w + 0.5);
+	float px = slope.y / 200.0, near_eye = min(NEAR, 0.6 / max(cloud_noise[i].w, 1e-6)), strong = cloud_y[i].w;
+	vec3 s = cloud_noise[i].xyz, box = cloud_limit[i].xyz * ROOM, light = vec3(0.0);
+	vec4 near = cloud_near[i], mid = cloud_mid[i], far = cloud_far[i], A = cloud_a[i], B = cloud_b[i], C = cloud_c[i], D = cloud_d[i];
+	float through = 1.0, way_ = 0.0, all = 0.0, foot = max(length(from), px * abs(b0)) + 1e-12;
+	const vec3 BUBBLE = vec3(0.30, 0.30, 0.26);
+	// JET: its fine detail is on the skin of the hollow round it. A ray meets the skin of each of the two sides two times: the
+	// detail is read at these places, so it stays on the gas when the eye goes round it, and no step can miss it or make it
+	// soft. Each side is searched alone: else the search jumps from one to the other, and that is a line in the picture.
+	vec4 skin = vec4(1.0);  // in and out for z < 0, in and out for z > 0
+	vec2 skin_mid = vec2(0.0), skin_half = vec2(0.0);
+	float side_ = length(way.xy) / length(way);
+	if (form == 3 && side_ > 0.1) {
+		float flat_ = dot(way.xy, way.xy), z0 = from.z + way.z * t0, z1 = from.z + way.z * t1;
+		for (int e = 0; e < 4; e++) {
+			int lobe = e / 2;
+			float end_ = lobe == 0 ? -1.0 : 1.0;
+			if (max(end_ * z0, end_ * z1) < -0.06) continue;
+			float to = clamp(-dot(from.xy, way.xy) / flat_, t0, t1), mid_ = to, slant = 1.0;
+			vec3 q = from + way * to;
+			for (int n = 0; n < 6; n++) {
+				float h = clamp(end_ * q.z, 0.0, 1.3), wall = hollow(h, i);
+				vec2 o = from.xy - jet_axis(end_ * h, i);
+				mid_ = -dot(o, way.xy) / flat_;
+				vec2 low_ = o + way.xy * mid_;
+				float in_ = max(sq(wall) - dot(low_, low_), 0.0);
+				slant = sqrt(in_) / wall;
+				to = mix(to, mid_ + (e % 2 == 0 ? -1.0 : 1.0) * sqrt(in_ / flat_), n == 0 ? 1.0 : 0.7);
+				q = from + way * to;
+			}
+			// past the tip there is no skin: the detail fades out before it, else the pattern has a fold there
+			float tip = 1.0 - smoothstep(0.8, 1.2, end_ * q.z);
+			q.z = clamp(q.z, -1.2, 1.2);
+			float one = fine_gain(q, vec3(0.0, 0.0, 1.0), px * max(b0 + to, 0.001) / max(slant, 0.25), 1.4, i) * mix(1.0, 0.3 + 1.4 * mist_at(vec3(0.0, 0.0, q.z * 3.0) + s).x, D.y);
+			skin[e] = mix(1.0, one, tip * smoothstep(0.1, 0.4, side_));
+			skin_mid[lobe] = mid_;
+			skin_half[lobe] = abs(to - mid_);
+		}
+	}
+	vec3 p1 = from + way * t;
+	if (torn) p1 = own * unwound(p1, tide);
+	vec2 e1 = form == 3 ? p1.xy - jet_axis(p1.z, i) : across(p1, i);
+	vec4 V1 = form == 5 ? film_at(p1, 1, block, box) : vec4(0.0);
+	for (int k = 0; k < 200 && through > 0.02 && t < t1; k++) {
+		vec3 p0 = p1;
+		vec2 e0 = e1;
+		vec4 V0 = V1;
+		float dot_ = px * max(b0 + t, 0.0), dt, bowl, cone, gas = 0.0, dark = 0.0, hit = t;
+		if (form == 3) {
+			float h = abs(p0.z), rho = length(e0);
+			bowl = 0.5 * A.y * pow(h + 1e-12, A.z);
+			cone = 0.09 * h + 1e-12;
+			float glove = 2.6 * (A.x + bowl * cone / (bowl + cone)) + 0.03 * h / (h + 0.3);
+			// a jet has small detail near its source: there the steps are a part of the way to it
+			dt = min(0.115 * min(sqrt(t * t + 0.36), 3.0 * sqrt(t * t + foot * foot)), 0.3 * rho + 0.2 * glove + 0.2 * max(h - 1.25, 0.0));
+			if (D.x > 0.0) dt = min(dt, 0.4 * 0.26 * abs(length((p0 - vec3(0.0, 0.0, 0.70 * sign(p0.z))) / BUBBLE) - 1.0) + 0.012);
+			if (C.z > 0.0) {
+				vec2 o = e0 / C.z;
+				dt = min(dt, C.z * (0.05 + 0.2 * abs((h - 0.93) / C.z + 1.6 * dot(o, o)) + 0.3 * max(dot(o, o) - 1.5, 0.0)));
+			}
+		} else {
+			// where the thin gas is dense the steps are short too: it has fine detail
+			float most = 0.12 + 0.30 * max(length(p0 / box) - 1.0, 0.0), w = max(A.y, 0.7 * dot_);
+			dt = min(0.012 + 0.4 * max(V0.x - 1.5 * w, 0.0), 1.0 / mix(1.0 / most, 1.0 / 0.035, smoothstep(0.0, 0.6, V0.y))) * (1.0 + 3.0 * (1.0 - through));
+		}
+		dt = min(max(dt, 1.2 * dot_ + 1e-12), t1 - t);
+		vec3 x = from + way * (t + dt), tint = vec3(0.0);
+		float edge_ = 1.0;
+		p1 = x;
+		if (torn) {
+			edge_ = 1.0 - smoothstep(0.5, 1.0, length(x / limit));
+			p1 = own * unwound(x, tide);
+		}
+		vec3 p = 0.5 * (p0 + p1);
+		if (form == 3) {
+			// a: base, open, collimate, wobble; b: turns, knots, knot_gap, knot_size; c: knot_gain, bend, head_size,
+			// head_glow; d: cocoon, flicker; near.w: far_jet, mid.w: sheath
+			e1 = p1.xy - jet_axis(p1.z, i);
+			vec2 over = e1 - e0;
+			// what changes along the jet is read where the ray is nearest to the axis in this step
+			float part = clamp(-dot(e0, over) / max(dot(over, over), 1e-20), 0.0, 1.0);
+			vec3 at = mix(p0, p1, part);
+			float h = abs(at.z), side = at.z < 0.0 ? near.w : 1.0;
+			hit = t + dt * part;
+			dot_ = px * max(b0 + hit, 0.0);
+			bowl = 0.5 * A.y * pow(h + 1e-12, A.z);
+			cone = 0.09 * h + 1e-12;
+			float wide = A.x + bowl * cone / (bowl + cone), w = max(wide, dot_), beads = 0.0;
+			vec2 n = mist_at(vec3(at.xy * 0.9, at.z * 0.35) + s);
+			if (B.y > 0.5) {
+				float g = h / B.z, one = clamp(round(g), 1.0, B.y);
+				beads = C.x * exp(-sq((g - one) * B.z / max(B.w, 0.012)));
+			}
+			float fade = exp(-1.6 * h) * (1.0 - smoothstep(0.6, 1.25, h));
+			gas = (0.6 * thread_in(e0, e1, w) + 0.10 * thread_in(e0, e1, 3.0 * w) + 0.007 * thread_in(e0, e1, 12.0 * w)) * (0.12 / w) * fade * (0.45 + 1.1 * n.x + beads);
+			float glove = 2.6 * wide + 0.03 * h / (h + 0.3);
+			gas += (0.25 + mid.w) * 2.0 * max(thread_in(e0, e1, 1.25 * glove) - 0.9 * thread_in(e0, e1, 0.75 * glove), 0.0) * ridge(mist_at(vec3(at.xy * 1.6, at.z * 0.5) - s).y) * fade;
+			if (C.z > 0.0) {
+				vec2 o0 = e0 / C.z, o1 = e1 / C.z;
+				float g0 = (abs(p0.z) - 0.93) / C.z + 1.6 * dot(o0, o0), g1 = (abs(p1.z) - 0.93) / C.z + 1.6 * dot(o1, o1), cut = cross_at(g0, g1);
+				vec2 o = mix(o0, o1, cut);
+				float rim = exp(-2.2 * dot(o, o)) * (1.0 - exp(-sq(max(b0 + t + dt * cut, 0.0) / near_eye)));
+				gas += (0.4 + C.w) * 0.10 / (0.12 * C.z) * (0.5 * sheet_in(g0, g1, 0.12) + 0.15 * sheet_in(g0, g1, 0.45)) * rim * (0.3 + 1.2 * ridge(n.y));
+			}
+			vec2 out_ = smoothstep(-0.5, 0.5, (vec2(hit) - skin_mid) / max(skin_half, vec2(0.02)));
+			gas *= mix(mix(skin.x, skin.y, out_.x), mix(skin.z, skin.w, out_.y), smoothstep(-0.05, 0.05, at.z));
+			tint = mix(near.rgb, mix(mid.rgb, far.rgb, smoothstep(0.45, 0.9, h)), smoothstep(0.0, 0.25, h) * (1.0 - 0.5 * min(beads, 1.0)));
+			if (D.x > 0.0) {
+				// the bubble round each end. Its pattern is read where the ray goes through its skin.
+				vec3 mid_ = vec3(0.0, 0.0, 0.70 * sign(p.z));
+				float v0 = length((p0 - mid_) / BUBBLE) - 1.0, v1 = length((p1 - mid_) / BUBBLE) - 1.0;
+				float bub = D.x * (0.25 * sheet_in(v0, v1, 0.06) + 0.08 * sheet_in(v0, v1, 0.25) + 0.03 * smoothstep(0.0, -0.6, v1));
+				if (bub > 1e-4) bub *= 0.4 + 1.2 * ridge(mist_at(mix(p0, p1, cross_at(v0, v1)) * 1.7 + s).y);
+				tint = mix(tint, far.rgb, bub / (bub + gas + 1e-5));
+				gas += bub;
+			}
+			gas *= side;
+		} else {
+			// a: threads, thin, gap, uneven; b: bend, arch, twist, fan; c: bead, beads, fade, cross; near.w: short_side,
+			// mid.w: kinks, far.w: dust; limit.w: the other angle, half.w: branch; d: braid, braid_turns
+			V1 = film_at(p1, 1, block, box);
+			e1 = across(p1, i);
+			hit = t + 0.5 * dt;
+			vec4 V = 0.5 * (V0 + V1);
+			float w = max(A.y, 0.7 * dot_), out_ = length(p - clamp(p, -box, box));
+			gas = V.y * exp(-8.0 * out_);
+			float other = gas * V.z;
+			if (min(V0.x, V1.x) < 2.5 * w + dt + 0.04) {
+				for (int j = 0; j < int(A.x + 0.5); j++) {
+					vec4 T = one_thread(p.x, j, i);
+					float one = T.z * (0.35 + 1.3 * V.w) * thread_in(e0 - T.xy, e1 - T.xy, w) * (0.035 / w) * (1.0 + T.w);
+					gas += one;
+					if (j % 2 == 1) other += one;
+				}
+				if (C.w > 0.0) {
+					float angle = cloud_limit[i].w, g = max(A.z, 0.06);
+					vec2 f = vec2(sin(angle), -cos(angle));
+					float g0 = dot(vec2(p0.x, e0.x), f), g1 = dot(vec2(p1.x, e1.x), f), m = clamp(round(0.5 * (g0 + g1) / g), -6.0, 6.0) * g;
+					gas += C.w * thread_in(vec2(g0 - m, e0.y), vec2(g1 - m, e1.y), w) * (0.025 / w) * smoothstep(0.3, 0.7, mist_at(vec3(m * 1.9, p.x * 0.7, 0.2) + s).y) * (0.3 + 1.4 * V.w) * (1.0 - smoothstep(0.3, 0.9, abs(p.x)));
+				}
+			}
+			tint = mix(mix(near.rgb, mid.rgb, smoothstep(-0.9, 0.0, p.x)), far.rgb, smoothstep(0.1, 0.9, p.x + 0.8 * (V.w - 0.5)));
+			tint = mix(tint, cloud_e[i].rgb, D.x * other / max(gas, 1e-6));
+			if (gas > 1e-3) gas *= fine_gain(p, vec3(1.0, 0.0, 0.0), max(dot_, dt), 0.8, i);
+			dark = far.w * 0.3 * gas;
+		}
+		float end = (1.0 - smoothstep(0.35, 1.0, length(p / (cloud_limit[i].xyz + wide_)))) * edge_;
+		vec3 more_ = through * tint * gas * end * strong * dt;
+		light += more_;
+		all += more_.r + more_.g + more_.b;
+		way_ += (more_.r + more_.g + more_.b) * max(b0 + hit, 0.0);
+		through *= exp(-(dark + 0.15 * gas) * end * dt);
+		t += dt;
+	}
+	if (all > 1e-9) where = way_ / all;
+	float sum = dot(light, vec3(0.3, 0.5, 0.2)) + 1e-6;
+	return vec4(light * (1.0 - exp(-1.4 * sum)) / (1.4 * sum), through);
+}
+
+// WAKE, DISC and the core: exact forms too, with no voxels. A bow and a disc are thin skins, a tail is a soft line; the core
+// is a flat ring of gas. The steps are short near them and long elsewhere.
+vec4 voxel_rest(vec3 d, int i, out float where) {
+	vec3 c = cloud_at[i].xyz;
+	where = length(c);
+	float b0 = dot(c, d), wide_ = cloud_z[i].w;
+	vec3 low = c - d * b0;
+	vec4 tide = cloud_tide[i];
+	bool torn = tide.z > 0.0;
+	if (torn) wide_ = min(wide_, 1.5);
+	float size_ = torn ? length(cloud_long[i].xy) : 1.0;
+	if (dot(low, low) >= sq(size_ + wide_) || b0 < -size_ - wide_) return vec4(0.0, 0.0, 0.0, 1.0);
+	mat3 own = transpose(mat3(cloud_x[i].xyz, cloud_y[i].xyz, cloud_z[i].xyz));
+	vec3 limit = (torn ? cloud_long[i].xxy : cloud_limit[i].xyz) + wide_, from = torn ? -low : own * -low, way = torn ? d : own * d;
+	vec3 f1 = from / limit, w1 = way / limit;
+	float a = dot(w1, w1), b = dot(f1, w1), h2 = b * b - a * (dot(f1, f1) - 1.0);
+	if (h2 <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
+	h2 = sqrt(h2);
+	float t0 = max((-b - h2) / a, -b0), t1 = (-b + h2) / a, t = t0;
+	int block = int(cloud_long[i].w + 0.5) - 1, form = int(cloud_x[i].w + 0.5);
+	float px = slope.y / 200.0, near_eye = min(NEAR, 0.6 / max(cloud_noise[i].w, 1e-6)), strong = cloud_y[i].w;
+	vec3 s = cloud_noise[i].xyz, box = cloud_limit[i].xyz * ROOM, light = vec3(0.0);
+	vec4 near = cloud_near[i], mid = cloud_mid[i], far = cloud_far[i], A = cloud_a[i], B = cloud_b[i], C = cloud_c[i], D = cloud_d[i];
+	float through = 1.0, way_ = 0.0, all = 0.0, foot = max(length(from), px * abs(b0)) + 1e-12;
+	// WAKE: its fine detail is on the skin of the tail that looks at the eye, and is read there once
+	float skin = 1.0, before = 0.0, after = 0.0;
+	if (form == 6) {
+		float flat_ = dot(way.yz, way.yz), tj = clamp(-dot(from.yz, way.yz) / max(flat_, 1e-9), t0, t1);
+		vec3 q = from + way * tj;
+		if (torn) q = own * unwound(q, tide);
+		float back_ = clamp((cloud_star[i].x - q.x) / B.x, 0.0, 1.6), wide = A.x * (1.0 + B.y * pow(back_ + 1e-3, 0.6));
+		float at = max(tj - sqrt(max(sq(wide) - dot(q.yz, q.yz), 0.0) / max(flat_, 1e-9)), t0);
+		q = from + way * at;
+		if (torn) q = own * unwound(q, tide);
+		skin = mix(1.0, fine_gain(q, vec3(1.0, 0.0, 0.0), px * max(b0 + at, 0.001), 1.4, i), smoothstep(0.1, 0.4, sqrt(flat_) / length(way)));
+	}
+	// The core: each step reads its fine detail, so it has depth, but that is soft. A little more, and sharp, comes from
+	// where the ray goes through the plane of the ring. From the side there is no such place.
+	float flat_on = 0.0;
+	if (form == 2) {
+		flat_on = smoothstep(0.08, 0.25, abs(way.z) / length(way));
+		float at = -from.z / (abs(way.z) < 1e-6 ? 1e-6 : way.z);
+		vec3 q = from + way * at;
+		if (at > t0 && at < t1 && flat_on > 0.0) skin = fine_gain(q, normalize(vec3(-q.y, q.x, 0.0) + 1e-6), px * max(b0 + at, 0.001) * length(way) / abs(way.z), 1.0, i);
+	}
+	vec3 p1 = from + way * t;
+	if (torn) p1 = own * unwound(p1, tide);
+	if (form == 6 && A.w > 0.0) after = bow(p1, i);
+	for (int k = 0; k < 200 && through > 0.02 && t < t1; k++) {
+		vec3 p0 = p1;
+		before = after;
+		float dot_ = px * max(b0 + t, 0.0), dt, gas = 0.0, dark = 0.0;
+		float least = max(1.2 * dot_, 0.012 * clamp(sqrt(max(b0 + t, 0.0)), 0.3, 1.0)) * (1.0 + 4.0 * (1.0 - through));
+		if (form == 7) {
+			float q = length(p0.xy) + 1e-3, h = max(A.z * pow(q, 1.0 + A.w), 0.5 * dot_), off = abs(p0.z - C.w * 0.4 * p0.x * abs(p0.x));
+			dt = least + 0.3 * h + 0.4 * off + 0.3 * max(q - 1.4, 0.0);
+		} else if (form == 2) {
+			float q = length(p0.xy), thick = 0.03 + 0.10 * q;
+			dt = 0.25 * thick + 0.4 * max(abs(p0.z) - 2.0 * thick, 0.0) + 0.3 * max(q - 1.2, 0.0);
+		} else {
+			float so = A.x * A.y, h = clamp((cloud_star[i].x - p0.x) / B.x, 0.0, 1.6), wide = A.x * (1.0 + B.y * pow(h + 1e-3, 0.6));
+			// the tail sways: so far from the middle it can be
+			float sway = h * (0.35 * C.z + 0.5 * B.z + (cloud_d[i].x > 0.01 ? 0.5 * B.x * tan(cloud_d[i].y) : 0.0)) + 0.7 * mid.w * wide;
+			dt = 0.3 * wide + 0.35 * max(length(p0.yz) - 1.5 * wide - sway, 0.0) + 0.3 * max(p0.x - cloud_star[i].x - 0.2 * B.x, 0.0);
+			if (A.w > 0.0) {
+				float off = abs(before + 0.3 * clamp(round(-before / 0.3), 0.0, near.w - 1.0));
+				dt = min(dt, least + 0.3 * so * off);
+			}
+		}
+		dt = min(max(min(dt, 0.35), 1.2 * dot_ + 1e-12), t1 - t);
+		vec3 x = from + way * (t + dt), tint = vec3(0.0);
+		float edge_ = 1.0, hit = t + 0.5 * dt;
+		p1 = x;
+		if (torn) {
+			edge_ = 1.0 - smoothstep(0.5, 1.0, length(x / limit));
+			p1 = own * unwound(x, tide);
+		}
+		vec3 p = 0.5 * (p0 + p1);
+		if (form == 2) {
+			float q = length(p.xy) + 1e-3, turn = atan(p.y, p.x);
+			float f = folds(vec3(p.xy * 1.5, p.z * 3.0) + s);
+			float arm = pow(0.5 + 0.5 * cos(3.0 * turn - 5.5 * log(q) + 4.0 * f), 3.0);
+			float ring = exp(-sq((q - 0.55) / 0.22)) + 1.3 * arm * smoothstep(0.02, 0.12, q) * exp(-q * 3.0);
+			gas = ring * exp(-sq(p.z / (0.03 + 0.10 * q))) * (0.12 * smoothstep(0.3, 0.7, f) + pow(1.0 - abs(2.0 * f - 1.0), 5.0) * (0.3 + 1.2 * mist_at(p * vec3(3.1, 3.1, 6.0) + s).y)) * 5.0;
+			if (gas > 1e-4) gas *= fine_gain(p, normalize(vec3(-p.y, p.x, 0.0) + 1e-6), max(dot_, 0.4 * dt), 2.2, i) * mix(1.0, skin, flat_on);
+			dark = gas * 0.5;
+			tint = mix(near.rgb, far.rgb, smoothstep(0.1, 0.7, q)) * (0.6 + 1.6 * exp(-q * 5.0));
+		} else if (form == 6) {
+			float head = cloud_star[i].x, so = A.x * A.y, back_ = (head - p.x) / B.x;
+			vec2 n = mist_at(vec3(p.x * 0.25, p.yz * 1.1) + s), m = mist_at(vec3(p.x * 0.8, p.yz * 2.6) - s);
+			if (A.w > 0.0) {
+				after = bow(p1, i);
+				float w = max(0.6 * A.z, dot_ / so);
+				for (float j = 0.0; j < near.w; j += 1.0) {
+					float z = -0.3 * j, part = cross_at(before - z, after - z);
+					float in_it = 0.5 * sheet_in(before - z, after - z, w) + 0.12 * sheet_in(before - z, after - z, 3.0 * w + 0.1);
+					vec3 at = mix(p0, p1, part);
+					in_it *= exp(-0.30 * dot(at.yz, at.yz) / (so * so) - 0.7 * j);
+					if (in_it < 1e-4) continue;
+					// near the eye it goes out slowly, at the place of the bow
+					in_it *= 1.0 - exp(-sq(max(b0 + t + dt * part, 0.0) / near_eye));
+					gas += in_it * (0.35 + 1.2 * ridge(mist_at(vec3(at.x * 0.8, at.yz * 2.6) - s).x));
+				}
+				gas *= (0.4 + 0.4 * A.w) * 0.09 / (w * so);
+				tint = near.rgb;
+			}
+			if (back_ > -0.1) {
+				// d: tail_split, split_angle, puffs, neck
+				vec4 D = cloud_d[i];
+				float h = clamp(back_, 0.0, 1.6), wide = A.x * (1.0 + B.y * pow(h + 1e-3, 0.6)) * (1.0 - D.w * exp(-sq((h - 0.12) / 0.08)));
+				vec2 axis = 0.35 * C.z * h * (vec2(n.y, mist_at(vec3(p.x * 0.4, 0.2, 0.7) + s).x) - 0.5) * 2.0 + vec2(0.5 * B.z * h * sin(6.2832 * B.w * h), 0.0);
+				axis.x += mid.w * wide * 0.7 * sin(p.x / max(3.0 * wide, 0.05)) * smoothstep(0.1, 0.4, h);
+				float w = max(wide, dot_);
+				float strands = ridge(mist_at(vec3(p.x * 0.22, p.yz * clamp(0.35 * C.y, 1.0, 6.0) / max(wide, 0.05) * 0.10) + s.zxy).x);
+				// a split tail: two, at an angle, from where the head is
+				vec2 apart = vec2(tan(D.y) * 0.5 * h * B.x * step(0.01, D.x), 0.0);
+				float tail = 0.0;
+				for (int k = 0; k < (D.x > 0.01 ? 2 : 1); k++) {
+					vec2 a = axis + (k == 0 ? apart : -apart);
+					tail += (k == 0 ? 1.0 : D.x) * (0.7 * thread_in(p0.yz - a, p1.yz - a, w) + 0.08 * thread_in(p0.yz - a, p1.yz - a, 3.0 * w + 0.03));
+				}
+				tail *= 0.16 / w * exp(-2.2 * h) * (1.0 - smoothstep(0.3, 1.5, h)) * smoothstep(-0.12, 0.10, back_);
+				// lumps along it
+				if (D.z > 0.5) tail *= 0.6 + 1.6 * exp(-sq((fract(h * D.z * 0.6 + s.x) - 0.5) / 0.12));
+				tail *= skin;
+				tail *= mix(0.6, 1.7 * strands, 0.8) * (0.5 + 0.5 * C.x * ridge(m.y) + 0.5 * m.x);
+				tint = mix(tint, mix(mid.rgb, far.rgb, h), tail / (tail + gas + 1e-4));
+				gas += tail;
+				dark = C.w * 0.4 * tail;
+			}
+		} else {
+			float w0 = C.w * 0.4 * p0.x * abs(p0.x), w1 = C.w * 0.4 * p1.x * abs(p1.x);
+			float cut = cross_at(p0.z - w0, p1.z - w1);
+			hit = t + dt * cut;
+			// Its pattern is read where the ray goes through the disc, also by a step that does not get there: else each step
+			// draws rings of its own. (Not farther away than 12 times the way out of the disc: a ray can go along it.)
+			float o0 = p0.z - w0, o1 = p1.z - w1, reach_ = 12.0 * min(abs(o0), abs(o1)) / max(length(p1 - p0), 1e-9);
+			vec3 c = mix(p0, p1, clamp(o0 / (abs(o0 - o1) < 1e-7 ? 1e-7 : o0 - o1), -reach_, 1.0 + reach_));
+			// from the side a pixel has more of the disc in it
+			float slant_dot = dot_ / clamp(abs(o1 - o0) / max(length(p1 - p0), 1e-9), 0.1, 1.0);
+			// d: spokes, shepherds, clumps, clump_count; e.x: off_centre. The rings need not be round the star.
+			vec4 D = cloud_d[i];
+			vec2 rim_ = c.xy - vec2(0.6 * cloud_e[i].x * length(c.xy), 0.0);
+			float q = length(rim_) + 1e-3, turn = atan(c.y, c.x), h = max(A.z * pow(q, 1.0 + A.w), 0.5 * dot_);
+			float in_it = (0.7 * sheet_in(p0.z - w0, p1.z - w1, h) + 0.08 * sheet_in(p0.z - w0, p1.z - w1, 3.5 * h + 0.02)) * 0.10 / h;
+			if (in_it > 1e-4 && q < 1.8) {
+			float wind = turn - log(q) / C.y;
+			// gas in a disc is drawn out into arms, also without strong ones
+			vec2 n = mist_at(vec3(0.45 * cos(wind), 0.45 * sin(wind), 0.45 * log(q)) + s), m = mist_at(vec3(1.3 * cos(wind), 1.3 * sin(wind), 1.6 * q) - s);
+			float dense = pow(max(q, A.x), -min(A.y, 1.5)) * smoothstep(0.5 * A.x, 1.3 * A.x + 0.08, q) * exp(-sq((q + 0.4 * (n.x - 0.5)) / 0.62));
+			dense *= max(1.0 + C.z * 1.6 * cos(C.x * wind + 2.5 * (n.y - 0.5)), 0.05) * (0.25 + 1.1 * ridge(n.x) * (0.5 + m.x));
+			if (B.x > 0.5) {
+				float ring = q * min(B.x, 8.0);
+				dense *= 1.0 - B.z * exp(-sq((fract(ring) - 0.5) / max(B.y * min(B.x, 8.0), 0.12)));
+			}
+			// dark spokes across the rings
+			dense *= 1.0 - D.x * 0.75 * smoothstep(0.55, 0.85, mist_at(vec3(turn * 1.6, q * 0.15, 0.5) + s).x);
+			// narrow bright rings with sharp edges, and bright clumps on their orbits
+			for (int k = 0; k < int(D.y + 0.5); k++) dense += 1.4 * exp(-sq((q - 0.25 - 0.7 * fract(s.x * 3.1 + float(k) * 0.618)) / max(0.006, 0.8 * slant_dot)));
+			for (int k = 0; k < int(D.w + 0.5); k++) {
+				float r = 0.3 + 0.6 * fract(s.y * 5.7 + float(k) * 0.382), a = 6.2832 * fract(s.z * 2.3 + float(k) * 0.7236);
+				vec2 d = rim_ - r * vec2(cos(a), sin(a));
+				dense += 2.5 * D.z * exp(-dot(d, d) / 0.003);
+			}
+			if (dense > 1e-4) dense *= fine_gain(c, normalize(vec3(-c.y, c.x, 0.0) + 1e-6), slant_dot, 2.0, i);
+			gas = in_it * dense;
+			dark = min(far.w, 3.0) * 0.7 * gas;
+			tint = mix(near.rgb, mid.rgb, smoothstep(0.0, 0.35, q));
+			tint = mix(tint, far.rgb, smoothstep(0.35, 0.9, q)) * (0.6 + 0.35 / (q + 0.15));
+			}
+		}
+		float end = (1.0 - smoothstep(0.35, 1.0, length(p / (cloud_limit[i].xyz + wide_)))) * edge_;
+		if (form == 7) end *= 1.0 - exp(-sq(max(b0 + hit, 0.0) / near_eye));
+		vec3 more_ = through * tint * gas * end * strong * dt;
+		light += more_;
+		all += more_.r + more_.g + more_.b;
+		way_ += (more_.r + more_.g + more_.b) * max(b0 + hit, 0.0);
+		through *= exp(-(dark + 0.15 * gas) * end * dt);
+		t += dt;
+	}
+	if (all > 1e-9) where = way_ / all;
+	float sum = dot(light, vec3(0.3, 0.5, 0.2)) + 1e-6;
+	return vec4(light * (1.0 - exp(-1.4 * sum)) / (1.4 * sum), through);
+}
+
+// `where`: how far away the middle of its light is, in its radii
+vec4 cloud(vec3 d, int i, float lot, float lot2, out float where) {
+	vec3 c = cloud_at[i].xyz;
+	where = length(c);
+	float way_ = 0.0, all = 0.0;
 	// far away: the part of the way that is only empty space goes first
 	float b0 = dot(c, d);
 	vec3 low = c - d * b0;
@@ -569,7 +1321,8 @@ vec4 cloud(vec3 d, int i, float lot) {
 				j -= 1.0;
 			}
 			if (form == 0 || form == 1 || form == 4) {
-				float parts = exp2(clamp(ceil(log2((next - old) / (0.15 * max(b0 + old, 1e-4)))), 0.0, 2.0));
+				// (no sharp change from 1 to 2 to 4: it would be a line in the gas that moves with the eye)
+				float parts = exp2(clamp(floor(log2((next - old) / (0.15 * max(b0 + old, 1e-4))) + 0.5 + lot2), 0.0, 2.0));
 				if (parts > 1.0) {
 					part_end = next;
 					part_dt = (next - old) / parts;
@@ -910,16 +1663,67 @@ vec4 cloud(vec3 d, int i, float lot) {
 		// what is very near to the eye is thin: else a surface is cut open in one moment when the eye goes through it
 		// (a jet and threads are soft lines: nothing to cut, and from the side they must not get weaker)
 		if (form != 2 && form != 3 && form != 5 && form != 6) end *= 1.0 - exp(-sq(max(b0 + hit, 0.0) / near_eye));
-		light += through * tint * gas * end * strong * dt;
+		vec3 more_ = through * tint * gas * end * strong * dt;
+		light += more_;
+		all += more_.r + more_.g + more_.b;
+		way_ += (more_.r + more_.g + more_.b) * max(b0 + hit, 0.0);
 		through *= exp(-(dark + 0.15 * gas) * end * dt);
 	}
+	if (all > 1e-9) where = way_ / all;
 	// bright places keep their colour
 	float sum = dot(light, vec3(0.3, 0.5, 0.2)) + 1e-6;
 	return vec4(some * light * (1.0 - exp(-1.4 * sum)) / (1.4 * sum), mix(1.0, through, some));
 }
 
-void fragment() {
-	vec2 q = (UV * 2.0 - 1.0) * slope;
+// The old picture, read with a sharp curve (Catmull-Rom): a mean of four pixels in each frame makes it soft in a second
+vec3 old_light(vec2 uv) {
+	vec2 size = vec2(textureSize(before_, 0)), p = uv * size, m = floor(p - 0.5) + 0.5, f = p - m;
+	vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f)), w1 = 1.0 + f * f * (-2.5 + 1.5 * f), w2 = f * (0.5 + f * (2.0 - 1.5 * f)), w3 = f * f * (-0.5 + 0.5 * f);
+	vec2 w = w1 + w2, a = (m - 1.0) / size, b = (m + w2 / w) / size, c = (m + 2.0) / size;
+	vec4 sum = vec4(textureLod(before_, b, 0.0).rgb, 1.0) * w.x * w.y;
+	sum += vec4(textureLod(before_, vec2(b.x, a.y), 0.0).rgb, 1.0) * w.x * w0.y + vec4(textureLod(before_, vec2(b.x, c.y), 0.0).rgb, 1.0) * w.x * w3.y;
+	sum += vec4(textureLod(before_, vec2(a.x, b.y), 0.0).rgb, 1.0) * w0.x * w.y + vec4(textureLod(before_, vec2(c.x, b.y), 0.0).rgb, 1.0) * w3.x * w.y;
+	return max(sum.rgb / sum.a, vec3(0.0));
+}
+// Its dust: how much it stops, and how far away it is. Two numbers in one, so the graphics card cannot take their mean.
+vec2 old_dust(vec2 uv) {
+	ivec2 size = textureSize(before_, 0);
+	vec2 p = uv * vec2(size) - 0.5, f = fract(p), sum = vec2(0.0);
+	for (int k = 0; k < 4; k++) {
+		ivec2 o = ivec2(k & 1, k >> 1);
+		float v = texelFetch(before_, clamp(ivec2(floor(p)) + o, ivec2(0), size - 1), 0).a;
+		sum += vec2(floor(v) / 31.0, fract(v)) * (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+	}
+	return sum;
+}
+
+// One cloud: its light, and how much of what is behind it goes through
+vec4 one_cloud(vec3 d, int i, float lot, float lot2, out float mid) {
+	if (cloud_long[i].w < 0.5) return cloud(d, i, lot, lot2, mid);
+	int form = int(cloud_x[i].w + 0.5);
+	if (form == 0) return voxel_cloud(d, i, mid);
+	if (form == 1 || form == 4) return voxel_film(d, i, mid);
+	return form == 3 || form == 5 ? voxel_line(d, i, mid) : voxel_rest(d, i, mid);
+}
+// The same, from its picture. `at`: pixels of the screen.
+vec4 part_of(vec2 at, int i) {
+	vec4 P = cloud_part[i];
+	vec2 p = (clamp(at, vec2(0.5), screen - 0.5) - cloud_from[i].xy) * cloud_from[i].z;
+	if (P.z <= 0.0 || any(lessThan(p, vec2(0.0))) || any(greaterThan(p, P.zw))) return vec4(0.0, 0.0, 0.0, 1.0);
+	return textureLod(part_picture, (P.xy + clamp(p, vec2(0.5), P.zw - 0.5)) / vec2(textureSize(part_picture, 0)), 0.0);
+}
+vec4 make_part(vec2 coord, int i) {
+	vec2 at = (coord - cloud_part[i].xy) / cloud_from[i].z + cloud_from[i].xy, q = (at / screen * 2.0 - 1.0) * slope;
+	float mid;
+	vec4 c = one_cloud(normalize(right * q.x - up * q.y - back), i, fract(speck(at)), fract(speck(at.yx + 37.0) + 0.5), mid);
+	return any(isnan(c)) || any(isinf(c)) ? vec4(0.0, 0.0, 0.0, 1.0) : c;
+}
+
+void picture(vec2 uv, vec2 coord, vec2 one, out vec4 color) {
+	vec2 q = (uv * 2.0 - 1.0) * slope;
+	// where the middle of the pixel looks; the ray is at another place in the pixel in each frame
+	vec3 straight = normalize(right * q.x - up * q.y - back);
+	q += (lots.yz - 0.5) * 2.0 * slope * one;
 	vec3 d = normalize(right * q.x - up * q.y - back);
 	// The hole bends the rays that go near it: a ray seen at `theta` from it comes from `beta`, at the other side if
 	// beta < 0 (a lens of one mass, with all behind it far away). So what is behind it makes a ring round it.
@@ -929,24 +1733,66 @@ void fragment() {
 		float beta = clamp(theta - 2.0 * hole_lens.w / hole_far / theta, -3.1, 3.1);
 		d = hole_lens.xyz * cos(beta) + normalize(side) * sin(beta);
 	}
-	float lot = speck(FRAGCOORD.xy);
+	float lot = fract(speck(coord) + lots.x), lot2 = fract(speck(coord.yx + 37.0) + lots.w);
 	vec4 g = galaxy(d, lot);
+	// where a ray that the hole did not bend goes through the screen
+	vec2 at = vec2(dot(d, right), -dot(d, up)) / max(-dot(d, back), 1e-4) / slope;
+	at = (at * 0.5 + 0.5) * screen;
 	// bright places keep their colour
 	vec3 light = g.rgb * power;
 	float sum = dot(light, vec3(0.3, 0.5, 0.2)) + 1e-6;
 	light *= log(1.0 + 1.5 * sum) / (1.5 * sum) * 0.75;
 	float open = 1.0, stops = 0.0, where = 0.0;
+	// 1 / how far away the light is that has detail, and its square: all, by its brightness. The disc is even: it counts little.
+	vec3 deep = vec3(1.0, view / max(g.a, 1e-3), sq(view / max(g.a, 1e-3))) * (0.03 * dot(light, vec3(1.0)) + 1e-5);
 	for (int i = 0; i < clouds; i++) {
-		vec4 c = cloud(d, i, lot);
+		float mid = length(cloud_at[i].xyz);
+		vec4 c = by_parts > 0 ? part_of(at, i) : one_cloud(d, i, lot, lot2, mid);
 		float far = length(cloud_at[i].xyz) * cloud_noise[i].w, stop = (1.0 - c.a) * cloud_at[i].w;
 		// a part of the light of the disc is on this side of the cloud: far clouds sink into it
 		float front = 1.0 - exp(-2.0 * far * view / max(g.a, 4.0));
 		light = light * (1.0 - stop * (1.0 - front)) + c.rgb * cloud_at[i].w;
+		float near_ = 1.0 / max(mid * cloud_noise[i].w, 1e-4);
+		deep = deep * (1.0 - stop * (1.0 - front)) + vec3(1.0, near_, near_ * near_) * dot(c.rgb, vec3(1.0)) * cloud_at[i].w;
 		open *= 1.0 - stop;
 		stops += stop;
 		where += stop * log2(max(far, 1e-4));
 	}
 	// for the stars (space_stars.gdshader): how much the dust stops, in 31 steps, and how far away it is
 	float place = clamp((where / max(stops, 1e-4) + 8.0) / 16.0, 0.0, 0.98);
-	COLOR = vec4(light, floor((1.0 - open) * 31.0 + 0.5) + place);
+	vec2 dust = vec2(1.0 - open, place);
+	if (any(isnan(light)) || any(isinf(light))) light = vec3(0.0);
+	float part = fresh;
+	if (part < 1.0) {
+		// where this gas was in the old picture
+		deep /= deep.x;
+		vec3 v = straight + moved * deep.y;
+		float ahead = -dot(v, before_back);
+		vec2 at = vec2(dot(v, before_right), -dot(v, before_up)) / max(ahead, 1e-6) / before_slope * 0.5 + 0.5;
+		if (ahead <= 0.0 || any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) {
+			part = 1.0;
+		} else {
+			// Gas at different distances moves by different ways, and one place cannot be right for all of it. So the more
+			// pixels they are apart, the less the old picture counts.
+			float apart = length(moved - straight * dot(moved, straight)) * sqrt(max(deep.z - deep.y * deep.y, 0.0)) / slope.y * 0.5 * float(textureSize(before_, 0).y);
+			part = max(part, min(0.30 * apart, 0.8));
+			light = mix(min(old_light(at), vec3(60.0)), light, part);
+			dust = mix(old_dust(at), dust, part);
+		}
+	}
+	// rounded up or down by lot, so the mean of many frames is exact
+	color = vec4(light, min(floor(dust.x * 31.0 + lot2), 31.0) + clamp(dust.y, 0.0, 0.98));
+}
+
+void vertex() {
+	which = int(UV.x + 0.5);
+}
+
+void fragment() {
+	vec2 one = vec2(dFdx(UV.x), dFdy(UV.y));
+	vec4 color;
+	if (bake >= 0) color = make_voxel(UV, bake);
+	else if (bake == PARTS) color = make_part(FRAGCOORD.xy, which);
+	else picture(UV, FRAGCOORD.xy, one, color);
+	COLOR = color;
 }

@@ -713,14 +713,16 @@ time outside     = 2 · sqrt((d / 2c)² + d / a)
 | Along an arm (1000 ly) | 10 minutes | 1000 years |
 | Across Ballerinas-v.49 (100 000 ly) | 12 minutes | 100 000 years |
 
-No material can hold such accel/decel at those fast rates. The spinner ship has
+No material can hold such accel/decel at those fast rates. The Spinner Ship has
 a field that pushes each atom equally using subatomic spin fields, so the crew
 feels nothing.
 
-Spinner ship's field also prevents outside matter from coming in via bent (spun)
-spacetime around the ship. Otherwise tiny neutrons in space flying through the
-ship and occupants at nearly light speed and at millions per second would probably
-tear everyone into shreds.
+Spinner Ship's field also prevents outside matter from coming in via bent
+(spun) spacetime around the ship. Otherwise tiny neutrons in space just sitting
+there as we fly through them at nearly light speed and at millions per second
+would probably tear everyone into shreds. Not to mention dust particles and
+other things that, although rare, at near light speed, would be common enough
+to destroy the ship and its occupants.
 
 ### 10.3 The view near the speed of light
 
@@ -792,12 +794,16 @@ light at the three points, so a change is immediate and nothing is generated aga
 Surfaces that reflect light have a colour curve with 8 values, from 100 nm to 20 µm. Flowers can thus
 have marks that only an ultraviolet view shows.
 
+TODO: Is this implemented? Can we add a Pie Menu setup for changing the viewing spectrum? Would we
+see certain objects that are there now but invisible? I suspect this is too difficult to actually do
+at this point in time, but am willing to hear thoughts.
+
 ## 12. Time
 
 Come back in six months, and the planets have moved, some houses are new, and the forest is a little
 different. This is possible, and it costs almost nothing.
 
-TODO: Really? How. Fill this out. I need technical details in this section.
+TODO: Really? How? Fill this out. I need technical details in this section.
 
 ### 12.1 Time is an input, never a seed
 
@@ -810,10 +816,7 @@ because nothing between them is computed.
 January 2026, 00:00 UTC.  The normal clock is the real clock. Thus the galaxy
 lives on while the program is closed.
 
-TODO: Set t=0 as year 0 CE. Do we need this at millisecond levels? I guess if
-we want to watch fast-moving phenomena like eruptions, supernovae, etc, we do
-need at least sub-second resolution. How far in the future can we go with
-64-bit milliseconds?
+TODO: Is t unsigned? Can we represent 25k years ago?
 
 ### 12.2 Four ways to change
 
@@ -846,6 +849,9 @@ simulation takes over, from that state. When you go away, it is dropped.
 
 **The clock** can stop, run normally, run back, or run up to 10⁹ times faster (30 years per second).
 
+TODO: Need to make some screenshots of a city from 20-30km above at 4 times from 20yr ago to 20yr from
+now and see how it changes. Do again at the borders of the city, closer up, to see how that looks.
+
 ### 12.3 Marks: Then, Now, Follow
 
 A mark (section 14) holds the address **and** the time. When you open it, you choose:
@@ -872,6 +878,8 @@ and stops at Now. Details:
   it: from the gull to its flock, from the house to its street. The card says what happened: "This
   gull died 3 months ago. This is its flock."
 
+TODO: How to trigger this code? Is there code? If there is no code, remove this section.
+
 ### 12.4 Limits
 
 - **Arms and clouds** change so slowly that Then and Now look the same. In the time of a supernova
@@ -880,6 +888,9 @@ and stops at Now. Details:
   work, but planets do not get older and stars do not die. For journeys of 100 000 years this is
   accepted: only ruins and life change.
 - **Weather** at a given t is always the same weather. So a marked sunset stays a marked sunset.
+
+TODO: Is there code to see this? How do I run a simulation of the galaxy from 100-10k years?
+If there is, let's add it as Pie Submenu. If not, remove this section.
 
 ### 12.5 Builders: lights and ruins
 
@@ -1033,6 +1044,23 @@ ray meets the surface, not at the end of a step, and one step ends where the ray
 nearer to the eye than 0.22 radii of its cloud, or 0.6 of the view, fades, so you never see it cut open. Jets and threads are
 soft lines and do not fade: the jet of the black hole is as bright from near as from far (`godot/shaders/space_glow.gdshader`).
 
+**Gas does not boil.** The detail of the gas is much smaller than a step of a ray. So each frame reads other places on the
+rays, and the picture is the mean of many frames: about 10 when the eye moves, 64 when it is still (1 second). The old
+picture moves with the gas: each pixel knows how far away its light is. Where gas at different distances moves apart, the old
+picture counts less, or it smears. So a cloud that goes by fast is rough, and one that you look at gets all its detail, for the
+same time in each frame (`crates/stage/src/scene/space/glow.rs`).
+
+**Gas from voxels (a prototype, `--gas=voxels`).** What is there and what we see are two things. Each nebula, shell, sheet and
+bundle of threads is made once as 64 x 64 x 64 voxels, on the graphics card, one cloud in a frame: a nebula as its smooth shape, a shell or a
+sheet as the way to its skin, because the skin can be thinner than a voxel. A ray takes short steps at the surface and long
+steps elsewhere. Fine detail comes from the seed at the surface; it gets fuzzier in deep gas and behind other gas, and what
+is smaller than two steps is not drawn. So one frame is enough, and there is no mean of many frames. A jet
+is made of exact forms and has no voxels: its fine detail is read where a ray goes through its skin. The thin
+threads are exact too, and are read only near them. Tails, discs and
+the ring at the core are exact too. The pattern of a disc is read where the ray crosses it, for all steps. A sheet takes long steps where it gives so little light that you can hardly see it. Each cloud is drawn
+by itself, in a rectangle of one texture that is cut to the screen, and then all are laid together. A graphics card has many
+cores, but the clouds of one pixel wait for each other; clouds side by side do not.
+
 **Nothing appears in one frame.** A new mesh shares the pixels with the old one while they change, far plants come out
 of nothing slowly, and the ground moves from its coarse form to its fine form. This is a rule for all that we add
 (`crates/stage/src/render/fade.rs`).
@@ -1044,6 +1072,9 @@ very ragged. The noise has octaves of 2 to 30 pixels, so an edge is equally ragg
 pushes its edge out, not only in. The same pass mends a pixel that is not a number (NaN or infinite), so that the glow
 cannot spread it into a flash. `--rough=0` turns the offset off (`crates/stage/src/render/rough.rs`).
 
+TODO: Show screenshots of previous. I think we ran out of token budget mid-way through implementing it, and we don't
+have the roughness thing in code.
+
 **Trees of few faces.** Leaves are clumps: lumpy balls of 20 to 320 faces round the last forks. A clump stands for all
 twigs past it. When a part of a tree is small on the screen, a few larger lumps take the place of its clumps, so a far
 tree keeps its full crown: a trunk and one to three lumps, 20 to 120 triangles. A fir far away is one cone. Woods go
@@ -1052,10 +1083,16 @@ clearings (`plants::woods`), so the trees have no edge. Where a plant goes into 
 light of the ground over a ragged line, and a branch has a collar where it grows from its parent: two things that
 touch have no hard line between them (`touch` in `godot/shaders/skin.gdshader`).
 
+TODO: Show screenshots of previous. I think we ran out of token budget mid-way through implementing it, and we don't
+have the roughness thing in code.
+
 **Living World Explorer** (in the menu of `~`): Next, Previous and Random. World number k of a run is a fixed random
 point in the disc (from the seed of the run and k), and then the first star along a line from it that has a planet with
 life (`Place::random`, `Galaxy::near`). So each number is always the same world, and no list is kept. Previous is B:
 the view before, as for all views.
+
+TODO: Create a Living World Explorer option "Closest" that is "find closest living world to camera centre." Optionally
+whichever thing is currently selected that would appear in the `I` menu.
 
 N, P and V open the pie menus. **Explore fauna** and **Explore flora** are in N: the next kind, a name, a random one,
 another individual, another world. That menu stays open, so N, F and then N, N, N goes from animal to animal (N, E for plants). They have no other keys. C copies the command that opens the same view again, so
@@ -1067,6 +1104,9 @@ Tests and pictures of forms need no window: `make selftest` (two robots, some se
 
 Press **K**. The program suggests a name (section 14.2), you change it or press Enter, and it is
 saved. A place is an address, a camera direction, a LOD and a time.
+
+TODO: This is the Interesting Things catalogue. I don't want a keyboard shortcut for that yet. Remove. Accessible
+via Pie Menu.
 
 ### 14.1 The file
 
@@ -1101,9 +1141,11 @@ characters is sufficient for any point in the galaxy.
 `version 1`. The rules of section 3.3 keep nearly all places as they were. If a change is
 necessary, the version goes up and the program tells you.
 
+TODO: How is this implemented? Quick note of where the f() is.
+
 ### 14.2 Names
 
-Each region has its own sound. When you fly to another part of the galaxy, you hear it in the names.
+Each region has its own language. When you fly to another part of the galaxy, you see it in the names.
 
 **Rules**
 
@@ -1283,130 +1325,9 @@ and the program then uses it everywhere.
 A new language takes some zones. It also needs unique endings (`data_tools.py unique-ends`), and that can rename L1 and L2 things.
 So finish the tables before version 1. Your marks keep their own names.
 
-### 14.3 The Language Module is for more than names
+## 15. Section Removed
 
-The words and phrases are not needed for names alone. A sign over a shop, a word on an old stone, a greeting
-at a hearth, a ship that calls you: all can come from the language of the place. Each file has a short grammar
-in words (`grammar`), so that a later program, or a small language model, can make sentences. Not built yet.
-
-The words were written from memory, not from dictionaries. Names need only the right sound. Before a
-person reads real sentences in the game, somebody who knows the language must check that file.
-
-## 15. Worked examples
-
-### 15.1 From the galaxy to a gull
-
-`python3 devtools/walk.py` makes these numbers from the seed 830007985. It is a small model of sections 3
-to 6. (The names, the place on the ground and the text about looks are illustrations.)
-
-**The region.** The script reads 2000 L4 cells (about 210 × 210 × 53 light years) in one arm. It finds
-6958 stars of 0.8 to 8 Suns, and 388 living planets.
-
-**The star.** Cell `5210.6886.5001` expects 3.0 such stars. Star 5 has 0.81 of the mass of the Sun,
-0.48 of its light and a heat of 5220 K. Its light is a little more orange than ours.
-
-**The system.** `SYSTEM` gives seven planets:
-
-| Planet | Distance | Year | Heat without air | |
-|---|---|---|---|---|
-| b1 | 0.05 AU | 5 days | 928 K | bare hot rock |
-| b2 | 0.11 AU | 14 days | 646 K | hot rock |
-| b3 | 0.18 AU | 32 days | 495 K | hot rock |
-| b4 | 0.38 AU | 95 days | 343 K | warm rock |
-| **b5** | **0.60 AU** | **191 days** | **272 K** | **Venutia** |
-| b6 | 1.31 AU | 612 days | 184 K | cold rock |
-| b7 | 2.24 AU | 1357 days | 141 K | ice or giant |
-
-**The planet.** Planet 5 is at a good distance. Tries 0 to 78 give a dead world. Try 79 gives Venutia:
-
-| Value | Meaning for the view |
-|---|---|
-| 1.24 Earth radii, 0.95 g | nearly our weight: familiar trees and legs |
-| 1.37 bar of air | flying is easy |
-| 10 °C mean, sea on 72 %, ice caps | a cool blue world with many coasts |
-| day 297 hours, year 191 days | a year has 15 long days: a sunset takes hours |
-| volcano 0.05, 18 plates | calm, with long old mountain chains |
-
-**The animals.** The same item on different worlds:
-
-| Ash gull (`FLYER`) | Strangeness | Wings | Beak | Wing beat | Crest |
-|---|---|---|---|---|---|
-| Venutia, animal 1 | very strange | 5 | 1.03 | 49.8° | none |
-| Venutia, animal 2 | very strange | 5 | 1.03 | 50.5° | none |
-| world 2 | Earth-like | 2 | 0.40 | 49.2° | none |
-| world 3 | Earth-like | 2 | 0.40 | 46.5° | 0.49 |
-| world 4 | Earth-like | 2 | 0.40 | 39.7° | none |
-
-On Venutia, *all* ash gulls have five wings and a very long beak. Nobody there finds this
-odd. On 3000 worlds, 90 % of the ash gulls have two wings, and 10 % have three to six.
-
-### 15.2 Make one gull
-
-1. `HERD` gives the centre of the flock at time t and the offset of member 14.
-2. `FLYER` reads its inputs. The wing area comes from weight, air and speed. Then it divides the area between the five wings.
-3. The body is a soft union of 9 tubes. Feathers are LEAF shapes along the arm bones.
-4. `COAT` paints it with the palette of Venutia: grey-pink back, dark wing tips.
-5. At 100 m it is one mesh of 300 triangles from the cache. At 1 m it has feathers. At 1 cm,
-   `TEXTURE` draws the hooks of one feather. At 0.1 mm, `MICROFAUNA` puts a feather mite there.
-
-### 15.3 A cloud and its stars
-
-The pillar nursery is an L4 item with the formula `NEBULA`.
-
-- **From 100 ly:** a pink spot in an arm. Score low.
-- **From 25 ly:** the skin of the cloud is a bright torn curtain, with some dark pillars. New stars
-  shine at the pillar tips, because `NEBULA` puts them where `0 < shape < skin`. Score high. The tour
-  stops here.
-- **Inside:** density is even, no threshold is near. Pink fog. The score falls, and after 3 seconds
-  the faint ring shows the way to the nearest pillar.
-- **At a pillar tip (L5, L6):** new edges: a globule with a tail, a young disc in silhouette (L7).
-- **V, S, "Through the dust":** the pillars become glass, and stars that were hidden in them appear.
-
-One object gives five good views at five scales, and a bad one between them that the program knows is
-bad.
-
-### 15.4 A coast at five scales
-
-The same `COAST` line, one more octave at each LOD:
-
-| LOD | You see | New at this scale |
-|---|---|---|
-| L15 | the outline of a continent | plates |
-| L17 | a bay with a cape | valleys that the sea filled |
-| L19 | a beach between two rocks | sea stacks, foam lines |
-| L21 | wet sand, a tide pool | ripples, shells, a crab |
-| L24 | the last thin sheet of a wave | sand grains, bubbles with rainbow film |
-
-The edge between land and sea is there each time. That is the full idea of section 9.
-
-### 15.5 Six months later
-
-You marked a city of lights, "Lamp Harbour", on 28 December 2026. On 28 June 2027 you open the mark and
-press F.
-
-1. **Then.** The same evening: the same clouds, the same lit windows.
-2. **The clock starts.** The planet makes 0.96 of an orbit in these six months. The camera is tied to
-   the ground, so the city stays in the centre, and the stars turn above it.
-3. **Fast.** The light becomes the soft mean light of a day. Winter goes over the land. About 1 of 36
-   houses is replaced by a new one. The sandbar at the harbour moves.
-4. **Now.** The clock slows down. It is a different hour, with different weather. The planet is
-   24 million km from its old place, and the star has moved less than 2 AU. You did not have to know.
-
-### 15.6 Add a new item
-
-You want a *lantern heron*. Write a draft of two lines, the group and the item:
-
-```
-# Large birds and flyers | FLYER
-lantern heron
-```
-
-`python3 devtools/data_tools.py add-items 21 draft.txt` checks it and puts it into `LOD-L21.json`. Nothing more is
-needed: "heron" gives long legs and a long neck, "lantern" makes it glow, the rest comes from the hash. If
-you do not like it, set an input: `lantern heron: glow 0.6, leg 1.4`.
-
-**What happens to old places?** The new item takes the cells that it wins: less than 1 % of the cells, because there
-are thousands of items at this level. All others stay as they were (section 3.3).
+I removed this section. We can re-use it or renumber following sections.
 
 ## 16. Tech and size
 
@@ -1484,61 +1405,7 @@ is fun.
 - `ballerinas forms`: each item with a formula in Rust gives a good mesh.
 - Go to t, away, and back to t: the same hash.
 
-## 18. Decisions
-
-### 18.1 Changes from the draft
-
-| Draft | Now | Why |
-|---|---|---|
-| Seed + coordinates | hash of seed, frame, LOD, coordinates, channel | a sum gives the same number for many places |
-| LODs in light years, then metres | powers of ten in metres, L0 to L27 | each LOD is one decimal digit |
-| See 4 LODs above | each band has its own reach; the light round you makes it longer or shorter (section 7) | one rule for the night sky, for daylight and for a forest |
-| A ship with 100 G | about 2.2 million g | the nearest star in 7 minutes of play (section 10.2) |
-| Position in space gives the planet | the planet carries its own grid | planets move |
-| Speed list = LOD list | two lists | they are different things |
-| 300 to 500 items for each LOD from 1 mm to 100 km | 3504 to 4513 | done |
-| 30 to 50 items for the other LODs | 300 to 733 | done |
-| 20 to 40 pages for formulas and catalogue | JSON files, one for each LOD and each language | the catalogue is ten times larger now |
-| The largest size is 1000 ly | 100 000 ly | decided by the owner: a full galaxy with a great black hole |
-
-### 18.2 Facts that we break on purpose
-
-- **Stars stay near home.** Real stars leave their neighbours in time. Ours go round a small loop, so
-  that an address is good for ever.
-- **The great black hole** has 140 million Suns, as in the Andromeda galaxy, not 4 million as in ours.
-  Its dark disc is 14 AU wide: larger than the orbit of Jupiter. That is an L9 object with a good view.
-- **Quasars and magellanic clouds.** A quasar is the active centre of a galaxy, so there can be only
-  one here. The others are far lights in the sky. Magellanic clouds are small neighbour galaxies, not
-  gas clouds. Here they are inside the halo (L1), so you can go there.
-- **Life** is common: in the test region, about 1 in 18 stars of 0.8 to 8 Suns has a
-  living world. Thinking life is as rare as it seems to be.
-- **Giant animals and giant insects** ignore some limits of weight and breath.
-
-### 18.3 Answers to questions in the draft
-
-- **Ice clouds of methane and nitrogen: real?** Mostly yes. Titan has methane clouds and rain. Triton
-  and Pluto have nitrogen ice and thin haze. Great lightning there is our addition.
-- **Flight near the speed of light: possible and interesting?** Yes to both (section 10.3). It is a
-  few formulas in the sky shader. A slider makes it easier to understand.
-- **Godot?** Yes, with Rust. The size is the one open risk (section 16.2).
-- **Coordinates or a hierarchy?** A hierarchy, and it is short: about 70 characters to reach a
-  millimetre on an animal.
-
-### 18.4 Decided by the owner
-
-| Question | Decision |
-|---|---|
-| Size | 100 000 ly |
-| Form | a spiral with 6 arms |
-| Trip to the nearest star | 5 to 10 minutes of play |
-| View near the speed of light | a slider from calm to true, normally in the middle |
-| Names | naming zones with languages, drift at each step, unique at L1 and L2, duplicates further down |
-| Strange life | 70 % Earth-like, 21 % notable, 8 % very strange, 1 % hard to recognise |
-| Thinking beings | lights and ruins; later 30 to 50 hearths |
-| Explorer or game | explorer first, a game later; game parts are welcome where they fit (section 19) |
-| Time | the galaxy lives on; marks have a time; Then, Now, Follow |
-
-## 19. Toward a game
+## 18. Toward a game
 
 The explorer comes first. But some rules of this design are already game rules, and they cost nothing
 now. The first five fit the explorer also, so build them there.

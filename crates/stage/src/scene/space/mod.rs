@@ -85,15 +85,15 @@ pub struct Space {
 }
 
 impl Space {
-    /// The picture of the gas: it has a time of its own
-    pub fn gas_port(&self) -> Rid {
-        self.glow.port()
+    /// Milliseconds of the graphics card for the gas: its picture has a time of its own
+    pub fn gas_cost(&self) -> f64 {
+        self.glow.cost()
     }
-    pub fn new(parent: &mut Gd<Node3D>, atlas: &'static Atlas) -> Result<Self, String> {
+    pub fn new(parent: &mut Gd<Node3D>, atlas: &'static Atlas, voxels: bool) -> Result<Self, String> {
         let mut root = Node3D::new_alloc();
         parent.add_child(&root);
         let g = &atlas.galaxy;
-        let glow = glow::Glow::new(&mut root, g)?;
+        let glow = glow::Glow::new(&mut root, g, voxels)?;
         Ok(Space {
             stars: stars::Stars::new(&mut root, g, glow.picture())?,
             glow,
@@ -299,6 +299,7 @@ impl Space {
         self.glare += (bright - self.glare) * (1.0 - (-1.8 * dt).exp());
         self.stars.update(&self.atlas.galaxy, &self.eye, &target, gaze.far, self.glare, fine, dt);
         self.glow.update(&self.eye, &target, &gaze, size, self.glare, &self.stars, dt);
+        self.stars.dust(&self.glow.picture());
         self.bodies.update(self.system.as_ref(), &self.eye, &gaze, self.time, self.stars.power(), self.high, fine, dt);
         if look {
             self.marks.choose(self.atlas, &self.stars, self.system.as_ref(), &self.eye, &target, &gaze, self.time, size);
@@ -323,6 +324,10 @@ impl Space {
     }
     pub fn pan(&mut self, by: DVec2) {
         self.cam.pan(by.x, by.y, self.high);
+    }
+    /// The gas is the mean of enough frames for a picture
+    pub fn calm(&self) -> bool {
+        self.glow.calm()
     }
     pub fn stars(&self) -> usize {
         self.stars.count()

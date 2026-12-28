@@ -22,6 +22,16 @@ fn on_name(m: DVec2, p: DVec2, edge: f64, high: f32) -> bool {
     m.x > p.x + side - 6.0 && m.x < p.x + side + 170.0 && m.y > p.y - 18.0 && m.y < p.y + 24.0
 }
 
+/// 0 to 1: how near a thing is to the mouse. `d`: from the eye to it, `way`: of the mouse, of length 1, `away`: pixels
+/// from the mouse to its edge. The gas of a cloud can be far from its middle.
+fn close(t: &Thing, d: DVec3, way: DVec3, away: f64) -> f32 {
+    let near = 1.0 - smooth(6.0, 90.0, away) as f32;
+    match &t.about {
+        About::Cloud(g) => near.max(g.under(d, way)),
+        _ => near,
+    }
+}
+
 /// A name in the window
 #[derive(Clone, Debug)]
 pub struct Mark {
@@ -236,13 +246,7 @@ impl Marks {
             let d = self.from_eye(t, system, eye, time)?;
             let (at, edge) = (gaze.seen(d, high)?, t.radius / d.length().max(1.0) / px);
             let named = mouse.is_some_and(|m| on_name(m, at, edge, high));
-            let near = mouse.zip(way).map_or(0.0, |(m, way)| {
-                let close = if named { 1.0 } else { 1.0 - smooth(6.0, 90.0, (at.distance(m) - edge.min(400.0)).max(0.0)) as f32 };
-                match &t.about {
-                    About::Cloud(g) => close.max(g.under(d, way)),
-                    _ => close,
-                }
-            });
+            let near = mouse.zip(way).map_or(0.0, |(m, way)| if named { 1.0 } else { close(t, d, way, (at.distance(m) - edge.min(400.0)).max(0.0)) });
             Some((Mark { key: t.key, title: t.title.clone(), note: t.note.clone(), at, edge, near }, named))
         }).collect::<Vec<_>>();
         // on a name, that one grows, and a large thing round it does not
@@ -262,19 +266,23 @@ impl Marks {
             (title == name).then(|| Found { title: title.clone(), note: format!("{}, {} ly", c.item, number(2.0 * c.radius / LIGHT_YEAR)), about: About::Cloud(Box::new(c.clone())) })
         })
     }
-    /// The named thing at a point of the window: from the eye, and the way to it
+    /// The named thing at a point of the window: from the eye, and the way to it. It is the one whose name grows most when
+    /// the mouse is there (`place`): what a person sees is what a click takes.
     pub fn under(&self, system: Option<&System>, eye: &Spot, gaze: &Gaze, time: f64, high: f32, at: DVec2) -> Option<(DVec3, Goal, Found)> {
         let px = crate::camera::pixel(1.0, high) as f64;
+        let way = ((gaze.right() * at.x - gaze.up() * at.y) * px - gaze.back()).normalize();
         self.all.iter().filter_map(|t| {
             let d = self.from_eye(t, system, eye, time)?;
             let p = gaze.seen(d, high)?;
-            // a name under the mouse goes first: it can be inside a large thing that is under the mouse too
             let edge = t.radius / d.length().max(1.0) / px;
-            let away = (p.distance(at) - edge.min(400.0)).max(0.0);
+            let from_middle = p.distance(at);
+            // a name under the mouse goes first: it can be inside a large thing that is under the mouse too
             if on_name(at, p, edge, high) {
-                return Some((-1.0, d, t));
+                return Some((2.0, from_middle, d, t));
             }
-            (away < NEAR).then_some((away, d, t))
-        }).min_by(|a, b| a.0.total_cmp(&b.0)).map(|b| (b.1, b.2.goal.clone(), Found { title: b.2.title.clone(), note: b.2.note.clone(), about: b.2.about.clone() }))
+            let away = (from_middle - edge.min(400.0)).max(0.0);
+            let near = close(t, d, way, away);
+            (away < NEAR || near > 0.5).then_some((near, from_middle, d, t))
+        }).max_by(|a, b| a.0.total_cmp(&b.0).then(b.1.total_cmp(&a.1))).map(|b| (b.2, b.3.goal.clone(), Found { title: b.3.title.clone(), note: b.3.note.clone(), about: b.3.about.clone() }))
     }
 }
