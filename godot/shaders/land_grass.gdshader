@@ -63,24 +63,21 @@ void vertex() {
 			vec3 side = vec3(cos(turn), 0.0, sin(turn));
 			// it leans to its own side, and the wind bends it with gusts that go over the field
 			vec2 lean = vec2(cos(u7 * TAU), sin(u7 * TAU)) * (0.15 + 0.45 * u5);
-			float time = land_wind.w;
-			float speed = length(land_wind.xy);
-			vec2 way = speed > 0.01 ? land_wind.xy / speed : vec2(1.0, 0.0);
-			float gust = 0.5 + 0.5 * noise(vec3(w * 0.12 - way * time * speed * 0.12, time * 0.15), 61u);
-			float strong = min(speed * 0.07, 0.8) * (0.55 + 0.9 * gust * (0.5 + land_wind.z));
-			vec2 bend = lean + way * strong + way * 0.06 * sin(time * (2.5 + u4) + u1 * TAU) * (0.3 + strong);
-			// a curve: the top goes over most; it keeps about its length
-			float k = t * t;
-			vec3 p = base + up * height * t * (1.0 - 0.25 * k * dot(bend, bend)) + vec3(bend.x, 0.0, bend.y) * height * k;
+			float gust;
+			vec2 bend = 1.6 * lean + wind_bend(root, u1 * TAU, gust);
+			// an arc: the top goes over most, and the blade keeps its length
+			float angle = max(length(bend), 1e-4);
+			vec2 arc = wind_arc(angle, t), over = bend / angle;
+			vec3 p = base + (up * arc.y + vec3(over.x, 0.0, over.y) * arc.x) * height;
 			p.y -= 0.04;
 			p += side * UV.x * wide * (1.0 - pow(t, 1.4));
 			VERTEX = p - MODEL_MATRIX[3].xyz;
 			spot = p + vec3(world_mod.x, 0.0, world_mod.y);
 			// the normal: across the blade, round a little, and near the normal of the ground, so it looks soft
-			vec3 tangent = normalize(up + 2.0 * vec3(bend.x, 0.0, bend.y) * t);
+			vec3 tangent = normalize(up * cos(angle * t) + vec3(over.x, 0.0, over.y) * sin(angle * t));
 			vec3 face = normalize(cross(side, tangent));
 			NORMAL = normalize(mix(face + side * UV.x * 0.4, up, 0.75));
-			tone = mix(grass_tone(at, broad, mid), grass_dry, 0.35 * u7 * u7) * (0.7 + 0.5 * u1);
+			tone = mix(grass_tone(at, broad, mid), grass_dry, 0.35 * u7 * u7) * (0.7 + 0.5 * u1) * (1.0 + 0.28 * (gust - 0.5));
 			dry_tip = u2 * u2;
 			shade = carpet_shade(root);
 		}

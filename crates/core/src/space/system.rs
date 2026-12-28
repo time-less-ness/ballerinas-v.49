@@ -6,6 +6,7 @@ use crate::form::tools::{lerp, oklch};
 use crate::form::World;
 use crate::galaxy::{Galaxy, Living};
 use crate::seed::*;
+use crate::time::Time;
 use glam::{DQuat, DVec3, Vec3};
 use libm::pow;
 use std::f64::consts::{PI, TAU};
@@ -74,8 +75,8 @@ pub struct Orbit {
 }
 
 impl Orbit {
-    pub fn at(&self, t: f64) -> DVec3 {
-        let m = (t / self.period + self.phase).fract() * TAU;
+    pub fn at(&self, t: Time) -> DVec3 {
+        let m = (t.turn(self.period) + self.phase).fract() * TAU;
         let mut e = m;
         for _ in 0..5 {
             e -= (e - self.round * e.sin() - m) / (1.0 - self.round * e.cos());
@@ -118,14 +119,14 @@ impl Body {
         self.moon.map_or_else(|| format!("b{}", self.index + 1), |m| format!("b{}.{}", self.index + 1, m + 1))
     }
     /// From space to the frame of its ground at a time (`turned` of space_body.gdshader): the rows
-    pub fn frame(&self, t: f64) -> [DVec3; 3] {
+    pub fn frame(&self, t: Time) -> [DVec3; 3] {
         let x = self.axis.any_orthonormal_vector();
         let y = self.axis.cross(x);
-        let (s, c) = ((t / self.day).fract() * TAU).sin_cos();
+        let (s, c) = (t.turn(self.day) * TAU).sin_cos();
         [x * c + y * s, y * c - x * s, self.axis]
     }
     /// A direction in space, in the frame of the ground
-    pub fn on_ground(&self, t: f64, d: DVec3) -> Vec3 {
+    pub fn on_ground(&self, t: Time, d: DVec3) -> Vec3 {
         let f = self.frame(t);
         DVec3::new(f[0].dot(d), f[1].dot(d), f[2].dot(d)).normalize().as_vec3()
     }
@@ -140,7 +141,7 @@ pub struct System {
 
 impl System {
     /// Metres from the star
-    pub fn at(&self, body: usize, t: f64) -> DVec3 {
+    pub fn at(&self, body: usize, t: Time) -> DVec3 {
         let b = &self.bodies[body];
         b.parent.map_or(DVec3::ZERO, |p| self.at(p, t)) + b.orbit.at(t)
     }
@@ -315,7 +316,7 @@ mod tests {
                     giants += (b.sort == Sort::Giant) as usize;
                     moons += b.moon.is_some() as usize;
                     rings += b.ring.is_some() as usize;
-                    let (p, q) = (b.orbit.at(0.0), b.orbit.at(b.orbit.period));
+                    let (p, q) = (b.orbit.at(Time::default()), b.orbit.at(Time::from_seconds(b.orbit.period)));
                     assert!((p - q).length() < 1e-3 * b.orbit.size, "it comes back");
                     assert!(b.radius * 2.0 < b.orbit.size * (1.0 - b.orbit.round) && p.is_finite(), "{b:?}");
                     let c = b.face.colours.iter().fold(0.0f32, |m, c| m.max(c.max_element()));

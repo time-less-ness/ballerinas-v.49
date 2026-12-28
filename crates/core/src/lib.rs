@@ -11,9 +11,14 @@ pub mod names;
 pub mod place;
 pub mod seed;
 pub mod space;
+pub mod time;
 pub mod weather;
 
 use std::path::{Path, PathBuf};
+
+/// The version of the generator (section 14.1). Make it larger when a change of a formula or of the data moves or
+/// replaces stars, planets or clouds, so that a saved view can show another thing. The test `places_stay` tells when.
+pub const GENERATOR: u32 = 1;
 
 /// The folder with the data files
 pub fn data_dir() -> PathBuf {

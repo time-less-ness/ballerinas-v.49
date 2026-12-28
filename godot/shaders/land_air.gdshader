@@ -4,8 +4,8 @@ shader_type spatial;
 render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled;
 
 #include "noise.gdshaderinc"
+#include "land_wind.gdshaderinc"
 
-global uniform vec4 land_wind;             // wind x, z, gust, time
 global uniform vec4 land_weather;          // wet, snow cover, dust, fog
 global uniform vec4 land_sun;              // to the sun, daylight
 global uniform vec4 land_fall;             // rain, snow, heat, lightning
@@ -54,7 +54,7 @@ void fragment() {
 	if (dust > 0.0) {
 		float low = mix(1.0, 0.25, smoothstep(0.0, 0.35, rise));
 		vec3 w = (INV_VIEW_MATRIX * vec4(way, 0.0)).xyz;
-		float puff = 0.75 + 0.5 * noise(vec3(w.xz / max(abs(w.y), 0.05) * 0.4 - land_wind.xy * t * 0.02, t * 0.1), 63u);
+		float puff = 0.75 + 0.5 * noise(vec3(w.xz / max(abs(w.y), 0.05) * 0.4 - land_gone.xy * 0.02, t * 0.1), 63u);
 		float k = 1.0 - exp(-min(dist, 4000.0) * 0.006 * dust * dust * low * puff);
 		c = mix(c, dust_colour * light, k * (0.35 + 0.6 * dust));
 	}

@@ -1,8 +1,8 @@
 //! The light that is not a point: the disc of the galaxy and the clouds. A small picture of its own, then behind all.
 //!
-//! A ray has only about 25 steps in a cloud, and the gas has much smaller detail. So each frame takes other places on the
-//! rays, and the picture is the mean of many frames: each one moves the old picture to where its gas is now, and mixes
-//! itself in. For this there are two pictures that take turns, because a picture cannot read itself.
+//! What is there is made once: a block of voxels for each cloud that has a rough form. What we see is one ray for each pixel,
+//! with short steps where the surface is and fine detail from the seed. So one frame is enough. Three pictures, in this order:
+//! the picture of each cloud by itself (`parts`), all together with the disc (`page`), and a new block (`blocks`).
 
 use super::*;
 use ballerinas_core::galaxy::Galaxy;
@@ -22,33 +22,33 @@ const FEWEST: f32 = 220.0;
 /// Milliseconds of the graphics card for the gas in a frame (README section 8)
 const BUDGET: f64 = 5.0;
 const ARMS: usize = 1024;
-/// PROTOTYPE: nebulae, shells, sheets and threads from voxels. The same numbers are in space_glow.gdshader: pixels of a block, and blocks.
+/// Pixels of a block of voxels, and blocks. The same numbers are in space_glow.gdshader.
 const BLOCK: i32 = 64 * 8;
 /// Pixels of the texture with the picture of each cloud
 const PARTS: i32 = 2048;
 /// There is one for each cloud that can be in the picture.
 const BLOCKS: (i32, i32) = (8, MOST as i32 / 8);
-/// So many frames are in the mean when the eye moves, and when it is still
-const MOVING: u32 = 10;
-const STILL: u32 = 64;
+/// Seconds in which a cloud comes out of nothing when its block is there
+const COMES: f64 = 0.4;
 
 pub struct Glow {
-    /// They take turns
-    pages: [Page; 2],
-    now: usize,
-    back: Gd<ShaderMaterial>,
-    /// The eye of the frame before; None: there is no old picture
+    page: Page,
+    /// The eye of the frame before
     old: Option<Old>,
-    /// Frames in the mean, and all frames
-    frames: u32,
+    /// Frames in which nothing changed, and all frames
+    calm: u32,
     count: u32,
     sight: Sight,
     /// Lines of the picture now: fewer when the gas takes more than `BUDGET`. Measured: its mean time.
     lines: f32,
     measured: f64,
     since: f64,
-    /// PROTOTYPE: nebulae, shells, sheets, threads (and jets, with no voxels) in the new way, and no mean of many frames
-    voxels: Option<Voxels>,
+    /// It makes one block in a frame
+    baker: Page,
+    blocks: Vec<Block>,
+    /// The picture of each cloud by itself, and what draws their rectangles
+    parts: Page,
+    quads: Gd<Node2D>,
     /// Always all lines: for pictures, which must be the same on all computers
     pub full: bool,
 }
@@ -59,15 +59,13 @@ struct Page {
     look: Gd<ShaderMaterial>,
 }
 
-struct Voxels {
-    page: Page,
-    /// The picture of each cloud by itself, and what draws their rectangles
-    parts: Page,
-    quads: Gd<Node2D>,
-    /// The cloud of each block, and the frame when it was last in the picture
-    blocks: Vec<(u64, u32)>,
-    /// All clouds that must have a block have one
-    done: bool,
+/// The voxels of one cloud
+struct Block {
+    seed: u64,
+    /// The frame when it was last in the picture
+    used: u32,
+    /// How much of the cloud shows: 0 when the block is new, then 1
+    there: f64,
 }
 
 struct Old {
@@ -136,7 +134,7 @@ fn pack(sizes: &[(i32, i32)], side: i32) -> Option<Vec<(i32, i32)>> {
 }
 
 impl Glow {
-    pub fn new(root: &mut Gd<Node3D>, g: &Galaxy, voxels: bool) -> Result<Self, String> {
+    pub fn new(root: &mut Gd<Node3D>, g: &Galaxy) -> Result<Self, String> {
         let mut look = material("space_glow")?;
         let (arms, mist) = rayon::join(|| disc::picture(g, ARMS), Mist::get);
         let arms = Image::create_from_data(ARMS as i32, ARMS as i32, false, Format::RGBA8, &PackedByteArray::from(arms.as_slice())).ok_or("no picture of the arms")?;
@@ -152,56 +150,47 @@ impl Glow {
             look.set_shader_parameter("map_tint", &ImageTexture::create_from_image(&tint).to_variant());
             look.set_shader_parameter("drawn", &1f32.to_variant());
         }
-        let voxels = voxels.then(|| {
-            let mut page = page(root, look.duplicate_resource());
-            page.view.set_size(Vector2i::new(BLOCK * BLOCKS.0, BLOCK * BLOCKS.1));
-            page.view.set_update_mode(UpdateMode::ALWAYS);
-            page.rect.set_size(Vector2::new(BLOCK as f32, BLOCK as f32));
-            page.rect.set_visible(false);
-            look.set_shader_parameter("voxels", &page.view.get_texture().to_variant());
-            // it is a child of the block picture only to be drawn before the pages
-            let mut parts = self::page(&mut page.view, look.duplicate_resource());
-            parts.view.set_size(Vector2i::new(PARTS, PARTS));
-            parts.view.set_update_mode(UpdateMode::ALWAYS);
-            parts.rect.set_visible(false);
-            parts.look.set_shader_parameter("bake", &(-2).to_variant());
-            let mut quads = Node2D::new_alloc();
-            quads.set_material(&parts.look);
-            parts.view.add_child(&quads);
-            look.set_shader_parameter("part_picture", &parts.view.get_texture().to_variant());
-            look.set_shader_parameter("by_parts", &1.to_variant());
-            Voxels { page, parts, quads, blocks: vec![], done: false }
-        });
-        let mut pages = [page(root, look.duplicate_resource()), page(root, look)];
-        for k in 0..2 {
-            let other = pages[1 - k].view.get_texture().to_variant();
-            pages[k].look.set_shader_parameter("before_", &other);
-        }
-        let back = material("space_back")?;
+        let mut baker = page(root, look.duplicate_resource());
+        baker.view.set_size(Vector2i::new(BLOCK * BLOCKS.0, BLOCK * BLOCKS.1));
+        baker.view.set_update_mode(UpdateMode::ALWAYS);
+        baker.rect.set_size(Vector2::new(BLOCK as f32, BLOCK as f32));
+        baker.rect.set_visible(false);
+        look.set_shader_parameter("voxels", &baker.view.get_texture().to_variant());
+        // it is a child of the other only to be drawn before the page
+        let mut parts = page(&mut baker.view, look.duplicate_resource());
+        parts.view.set_size(Vector2i::new(PARTS, PARTS));
+        parts.rect.set_visible(false);
+        parts.look.set_shader_parameter("bake", &(-2).to_variant());
+        let mut quads = Node2D::new_alloc();
+        quads.set_material(&parts.look);
+        parts.view.add_child(&quads);
+        look.set_shader_parameter("part_picture", &parts.view.get_texture().to_variant());
+        let page = page(root, look);
+        let mut back = material("space_back")?;
+        back.set_shader_parameter("glow", &page.view.get_texture().to_variant());
         put(root, &square(), &back, -100);
-        Ok(Glow { pages, now: 0, back, old: None, frames: 0, count: 0, sight: Sight::default(), lines: LINES, measured: 0.0, since: 0.0, voxels, full: false })
+        Ok(Glow { page, old: None, calm: 0, count: 0, sight: Sight::default(), lines: LINES, measured: 0.0, since: 0.0, baker, blocks: vec![], parts, quads, full: false })
     }
-    /// Its picture in this frame: the light, and the dust
+    /// Its picture: the light, and the dust
     pub fn picture(&self) -> Variant {
-        self.pages[self.now].view.get_texture().to_variant()
+        self.page.view.get_texture().to_variant()
     }
     /// Lines of its picture now
     pub fn lines(&self) -> f32 {
         self.lines
     }
-    /// The picture is the mean of enough frames
+    /// All clouds are there, and nothing changes
     pub fn calm(&self) -> bool {
-        self.frames >= STILL && self.voxels.as_ref().is_none_or(|v| v.done)
+        self.calm >= 4
     }
-    /// Milliseconds of the graphics card in a frame. The time comes some frames later, and then it is not known which of
-    /// the two it was; the one that rests takes nearly none.
+    /// Milliseconds of the graphics card in a frame. The time comes some frames later.
     pub fn cost(&self) -> f64 {
         let rs = RenderingServer::singleton();
-        self.pages.iter().chain(self.voxels.iter().map(|v| &v.parts)).map(|p| rs.viewport_get_measured_render_time_gpu(p.view.get_viewport_rid())).sum()
+        [&self.page, &self.parts].into_iter().map(|p| rs.viewport_get_measured_render_time_gpu(p.view.get_viewport_rid())).sum()
     }
     pub fn run(&mut self, on: bool) {
         self.old = self.old.take().filter(|_| on);
-        self.pages.iter_mut().chain(self.voxels.iter_mut().map(|v| &mut v.parts)).for_each(|p| p.view.set_update_mode(if on { UpdateMode::ALWAYS } else { UpdateMode::DISABLED }));
+        [&mut self.page, &mut self.parts].into_iter().for_each(|p| p.view.set_update_mode(if on { UpdateMode::ALWAYS } else { UpdateMode::DISABLED }));
     }
 
     /// The eye moved or turned since the frame before
@@ -237,19 +226,13 @@ impl Glow {
         self.adapt(dt);
         let k = (self.lines / size.1).min(1.0);
         let (w, h) = (((size.0 * k) as i32).max(8), ((size.1 * k) as i32).max(8));
-        // the other picture is the old one now, and can have another size
-        self.pages[self.now].rect.set_visible(false);
-        self.now = 1 - self.now;
-        let page = &mut self.pages[self.now];
-        page.rect.set_visible(true);
+        let page = &mut self.page;
         if page.view.get_size() != Vector2i::new(w, h) {
             page.view.set_size(Vector2i::new(w, h));
             page.rect.set_size(Vector2::new(w as f32, h as f32));
         }
         let mut look = page.look.clone();
-        let mut part_look = self.voxels.as_ref().map(|v| v.parts.look.clone());
-        let picture = self.picture();
-        self.back.set_shader_parameter("glow", &picture);
+        let mut part_look = self.parts.look.clone();
         let galaxy = |v: DVec3| Vector3::new(v.x as f32, v.y as f32, v.z as f32);
         let slope = crate::camera::pixel(1.0, size.1) * size.1 / 2.0;
         let dark = 1.0 - 0.985 * glare;
@@ -261,9 +244,7 @@ impl Glow {
         let wide = Vector2::new(slope * size.0 / size.1, slope);
         let mut set = |k: &str, v: Variant| {
             look.set_shader_parameter(k, &v);
-            if let Some(l) = &mut part_look {
-                l.set_shader_parameter(k, &v);
-            }
+            part_look.set_shader_parameter(k, &v);
         };
         set("screen", Vector2::new(w as f32, h as f32).to_variant());
         set("eye", galaxy(inside / 1000.0).to_variant());
@@ -279,76 +260,53 @@ impl Glow {
         let see = Look { eye: *eye, target: *target, far: gaze.far, ahead: -gaze.back(), corner };
         let still = !self.flies(eye, gaze) && self.old.as_ref().is_some_and(|o| o.slope == wide);
         self.sight.update(stars.clouds().chain(stars.core_clouds()), &see, if self.full && still { 1e3 } else { dt });
-        let all = self.sight.all(eye);
-        let there = all.iter().map(|a| a.0).sum::<f64>();
+        let mut all = self.sight.all(eye);
 
-        // the old picture
-        let still = still && self.old.as_ref().is_some_and(|o| (o.there - there).abs() < 1e-6);
-        let shift = self.old.as_ref().map(|o| eye.minus(&o.eye) / gaze.far);
-        // a jump: nothing of it is in its place
-        if self.old.as_ref().is_none_or(|o| shift.unwrap().length() > 0.5 || o.gaze.back().dot(gaze.back()) < 0.9) {
-            self.frames = 0;
-        }
-        if !still {
-            // for a picture nothing may be left of a frame that had other clouds
-            self.frames = if self.full && !self.flies(eye, gaze) { 0 } else { self.frames.min(MOVING - 1) };
-        }
-        self.frames = (self.frames + 1).min(STILL);
+        // One block of voxels in a frame. A cloud waits for its block, and then it comes out of nothing slowly.
         self.count = (self.count + 1) % 4096;
-        if let (Some(o), Some(shift)) = (&self.old, shift) {
-            set("before_right", galaxy(o.gaze.right()).to_variant());
-            set("before_up", galaxy(o.gaze.up()).to_variant());
-            set("before_back", galaxy(o.gaze.back()).to_variant());
-            set("before_slope", o.slope.to_variant());
-            set("moved", galaxy(shift).to_variant());
-        }
-        set("fresh", (if self.voxels.is_some() { 1.0 } else { 1.0 / self.frames as f32 }).to_variant());
-        // steps of the golden ratio (and of its kin for two numbers) fill a line evenly, however many frames there are
-        let lot = |step: f64| (self.count as f64 * step).fract() as f32;
-        set("lots", if self.voxels.is_some() { Vector4::new(0.0, 0.5, 0.5, 0.5) } else { Vector4::new(lot(0.618034), lot(0.754878), lot(0.569840), lot(0.414214)) }.to_variant());
-
-        // PROTOTYPE: one block of voxels in a frame. A cloud uses its block from the next frame on.
         let mut block_of = vec![0f32; all.len()];
         let mut bake = None;
-        if let Some(v) = &mut self.voxels {
-            v.page.rect.set_visible(false);
-            v.done = true;
-            // these are made of exact forms: they need no block, only the new way to draw them
-            for (k, _) in all.iter().enumerate().filter(|(_, (_, c))| matches!(c.form, Form::Jet(_) | Form::Wake(_) | Form::Disc(_) | Form::Core)) {
-                block_of[k] = 1.0;
-            }
-            for (k, (_, c)) in all.iter().enumerate().filter(|(_, (_, c))| matches!(c.form, Form::Nebula(_) | Form::Shell(_) | Form::Sheet(_) | Form::Thread(_))) {
-                if let Some(n) = v.blocks.iter().position(|b| b.0 == c.seed) {
-                    v.blocks[n].1 = self.count;
-                    block_of[k] = n as f32 + 1.0;
-                } else {
-                    v.done = false;
-                    bake = Some((k, c.seed));       // the last one: the nearest
-                }
-            }
-            if let Some((_, seed)) = bake {
-                let n = if v.blocks.len() < (BLOCKS.0 * BLOCKS.1) as usize {
-                    v.blocks.push((seed, self.count));
-                    Some(v.blocks.len() - 1)
-                } else {
-                    // the block that rests longest; none if all are in the picture
-                    let now = self.count;
-                    let age = |b: &(u64, u32)| (now + 4096 - b.1) % 4096;
-                    let n = (0..v.blocks.len()).max_by_key(|n| age(&v.blocks[*n])).filter(|n| age(&v.blocks[*n]) > 0);
-                    if let Some(n) = n {
-                        v.blocks[n] = (seed, now);
-                    }
-                    n
-                };
-                if let Some(n) = n {
-                    let n = n as i32;
-                    v.page.rect.set_position(Vector2::new((n % BLOCKS.0 * BLOCK) as f32, (n / BLOCKS.0 * BLOCK) as f32));
-                    v.page.rect.set_visible(true);
-                } else {
-                    bake = None;
-                }
+        self.baker.rect.set_visible(false);
+        for (k, (there, c)) in all.iter_mut().enumerate() {
+            // the others are exact forms
+            if !matches!(c.form, Form::Nebula(_) | Form::Shell(_) | Form::Sheet(_) | Form::Thread(_)) { continue }
+            if let Some(n) = self.blocks.iter().position(|b| b.seed == c.seed) {
+                let b = &mut self.blocks[n];
+                b.used = self.count;
+                b.there = if self.full { 1.0 } else { (b.there + dt / COMES).min(1.0) };
+                *there *= smooth(0.0, 1.0, b.there);
+                block_of[k] = n as f32 + 1.0;
+            } else {
+                *there = 0.0;
+                bake = Some(k);         // the last one: the nearest
             }
         }
+        let done = bake.is_none();
+        if let Some(k) = bake {
+            let new = Block { seed: all[k].1.seed, used: self.count, there: 0.0 };
+            let n = if self.blocks.len() < (BLOCKS.0 * BLOCKS.1) as usize {
+                self.blocks.push(new);
+                Some(self.blocks.len() - 1)
+            } else {
+                // the block that rests longest; none if all are in the picture
+                let age = |n: &usize| (self.count + 4096 - self.blocks[*n].used) % 4096;
+                let n = (0..self.blocks.len()).max_by_key(age).filter(|n| age(n) > 0);
+                if let Some(n) = n {
+                    self.blocks[n] = new;
+                }
+                n
+            };
+            if let Some(n) = n {
+                let n = n as i32;
+                self.baker.rect.set_position(Vector2::new((n % BLOCKS.0 * BLOCK) as f32, (n / BLOCKS.0 * BLOCK) as f32));
+                self.baker.rect.set_visible(true);
+            } else {
+                bake = None;
+            }
+        }
+        let there = all.iter().map(|a| a.0).sum::<f64>();
+        let same = still && done && self.old.as_ref().is_some_and(|o| (o.there - there).abs() < 1e-6);
+        self.calm = if same { (self.calm + 1).min(100) } else { 0 };
         self.old = Some(Old { eye: *eye, gaze: *gaze, slope: wide, there });
         const NAMES: [&str; 19] = ["at", "x", "y", "z", "limit", "half", "star", "noise", "near", "mid", "far", "a", "b", "c", "tide", "long", "fine", "d", "e"];
         let mut lists: [PackedVector4Array; 19] = Default::default();
@@ -422,67 +380,62 @@ impl Glow {
         }
         // a rectangle for the picture of each cloud, cut to the screen
         let (mut part, mut from) = (PackedVector4Array::new(), PackedVector4Array::new());
-        if let Some(v) = &mut self.voxels {
-            let eyes = |v: DVec3| DVec3::new(v.dot(gaze.right()), -v.dot(gaze.up()), -v.dot(gaze.back()));
-            let (sw, sh) = (w as f64, h as f64);
-            let boxes: Vec<Option<[f64; 4]>> = all.iter().map(|(there, c)| {
-                // the same ellipsoid as in the shader
-                let torn = c.tide > 0.0;
-                let wide = if torn { c.reach().min(1.5) } else { c.reach() };
-                let half = if torn { glam::Vec3::new(c.long.0, c.long.0, c.long.1) } else { c.limit } + glam::Vec3::splat(wide);
-                let axes = [0, 1, 2].map(|k| {
-                    let side = if torn { glam::Vec3::AXES[k] } else { c.turn.row(k) };
-                    eyes(side.as_dvec3() * half[k] as f64)
-                });
-                let b = (*there > 0.0).then(|| frame(eyes(c.spot.minus(eye) / c.radius), axes, ((slope * size.0 / size.1) as f64, slope as f64))).flatten()?;
-                // whole pixels, and one more
-                let (x0, y0) = ((((b[0] + 1.0) / 2.0 * sw).floor() - 1.0).max(0.0), (((b[1] + 1.0) / 2.0 * sh).floor() - 1.0).max(0.0));
-                let (x1, y1) = ((((b[2] + 1.0) / 2.0 * sw).ceil() + 1.0).min(sw), (((b[3] + 1.0) / 2.0 * sh).ceil() + 1.0).min(sh));
-                Some([x0, y0, x1 - x0, y1 - y0])
-            }).collect();
-            // smaller pictures if there is no place for all
-            let mut k = 1.0;
-            let (sizes, places) = loop {
-                let sizes: Vec<(i32, i32)> = boxes.iter().map(|b| b.map_or((0, 0), |b| ((b[2] * k).ceil() as i32, (b[3] * k).ceil() as i32))).collect();
-                if let Some(places) = pack(&sizes, PARTS) {
-                    break (sizes, places);
-                }
-                k *= 0.85;
-            };
-            let mut rs = RenderingServer::singleton();
-            let item = v.quads.get_canvas_item();
-            rs.canvas_item_clear(item);
-            let (mut points, mut colours, mut uvs, mut corners) = (PackedVector2Array::new(), PackedColorArray::new(), PackedVector2Array::new(), PackedInt32Array::new());
-            for (i, ((b, (w, h)), (x, y))) in boxes.iter().zip(sizes).zip(places).enumerate() {
-                part.push(Vector4::new(x as f32, y as f32, w as f32, h as f32));
-                from.push(b.map_or(Vector4::ZERO, |b| Vector4::new(b[0] as f32, b[1] as f32, k as f32, 0.0)));
-                if w > 0 {
-                    let n = points.len() as i32;
-                    for (dx, dy) in [(0, 0), (w, 0), (w, h), (0, h)] {
-                        points.push(Vector2::new((x + dx) as f32, (y + dy) as f32));
-                        colours.push(Color::WHITE);
-                        uvs.push(Vector2::new(i as f32, 0.0));      // the shader reads its number here
-                    }
-                    [0, 1, 2, 0, 2, 3].iter().for_each(|c| corners.push(n + c));
-                }
+        let eyes = |v: DVec3| DVec3::new(v.dot(gaze.right()), -v.dot(gaze.up()), -v.dot(gaze.back()));
+        let (sw, sh) = (w as f64, h as f64);
+        let boxes: Vec<Option<[f64; 4]>> = all.iter().map(|(there, c)| {
+            // the same ellipsoid as in the shader
+            let torn = c.tide > 0.0;
+            let wide = if torn { c.reach().min(1.5) } else { c.reach() };
+            let half = if torn { glam::Vec3::new(c.long.0, c.long.0, c.long.1) } else { c.limit } + glam::Vec3::splat(wide);
+            let axes = [0, 1, 2].map(|k| {
+                let side = if torn { glam::Vec3::AXES[k] } else { c.turn.row(k) };
+                eyes(side.as_dvec3() * half[k] as f64)
+            });
+            let b = (*there > 0.0).then(|| frame(eyes(c.spot.minus(eye) / c.radius), axes, ((slope * size.0 / size.1) as f64, slope as f64))).flatten()?;
+            // whole pixels, and one more
+            let (x0, y0) = ((((b[0] + 1.0) / 2.0 * sw).floor() - 1.0).max(0.0), (((b[1] + 1.0) / 2.0 * sh).floor() - 1.0).max(0.0));
+            let (x1, y1) = ((((b[2] + 1.0) / 2.0 * sw).ceil() + 1.0).min(sw), (((b[3] + 1.0) / 2.0 * sh).ceil() + 1.0).min(sh));
+            Some([x0, y0, x1 - x0, y1 - y0])
+        }).collect();
+        // smaller pictures if there is no place for all
+        let mut k = 1.0;
+        let (sizes, places) = loop {
+            let sizes: Vec<(i32, i32)> = boxes.iter().map(|b| b.map_or((0, 0), |b| ((b[2] * k).ceil() as i32, (b[3] * k).ceil() as i32))).collect();
+            if let Some(places) = pack(&sizes, PARTS) {
+                break (sizes, places);
             }
-            if !points.is_empty() {
-                rs.canvas_item_add_triangle_array_ex(item, &corners, &points, &colours).uvs(&uvs).done();
+            k *= 0.85;
+        };
+        let mut rs = RenderingServer::singleton();
+        let item = self.quads.get_canvas_item();
+        rs.canvas_item_clear(item);
+        let (mut points, mut colours, mut uvs, mut corners) = (PackedVector2Array::new(), PackedColorArray::new(), PackedVector2Array::new(), PackedInt32Array::new());
+        for (i, ((b, (w, h)), (x, y))) in boxes.iter().zip(sizes).zip(places).enumerate() {
+            part.push(Vector4::new(x as f32, y as f32, w as f32, h as f32));
+            from.push(b.map_or(Vector4::ZERO, |b| Vector4::new(b[0] as f32, b[1] as f32, k as f32, 0.0)));
+            if w > 0 {
+                let n = points.len() as i32;
+                for (dx, dy) in [(0, 0), (w, 0), (w, h), (0, h)] {
+                    points.push(Vector2::new((x + dx) as f32, (y + dy) as f32));
+                    colours.push(Color::WHITE);
+                    uvs.push(Vector2::new(i as f32, 0.0));      // the shader reads its number here
+                }
+                [0, 1, 2, 0, 2, 3].iter().for_each(|c| corners.push(n + c));
             }
-            part.resize(MOST);
-            from.resize(MOST);
         }
-        let mut looks = vec![look];
-        looks.extend(part_look);
-        if let (Some(v), Some((k, _))) = (&mut self.voxels, bake) {
-            v.page.look.set_shader_parameter("bake", &(k as i32).to_variant());
-            looks.push(v.page.look.clone());
+        if !points.is_empty() {
+            rs.canvas_item_add_triangle_array_ex(item, &corners, &points, &colours).uvs(&uvs).done();
+        }
+        part.resize(MOST);
+        from.resize(MOST);
+        let mut looks = vec![look, part_look];
+        if let Some(k) = bake {
+            self.baker.look.set_shader_parameter("bake", &(k as i32).to_variant());
+            looks.push(self.baker.look.clone());
         }
         for mut look in looks {
-            if self.voxels.is_some() {
-                look.set_shader_parameter("cloud_part", &part.to_variant());
-                look.set_shader_parameter("cloud_from", &from.to_variant());
-            }
+            look.set_shader_parameter("cloud_part", &part.to_variant());
+            look.set_shader_parameter("cloud_from", &from.to_variant());
             look.set_shader_parameter("cloud_sun", &suns.to_variant());
             look.set_shader_parameter("cloud_bone", &bones.to_variant());
             look.set_shader_parameter("clouds", &(all.len() as i32).to_variant());

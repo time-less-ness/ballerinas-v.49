@@ -2,12 +2,16 @@
 //! it finds the same stars and planets.
 
 use crate::seed::*;
+use crate::space::suns::Sun;
+use crate::space::{Spot, CELL};
 use libm::{atan2, exp, hypot, log, pow, sqrt, tan};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::f64::consts::PI;
 
 /// One L4 cell in light years
+/// How far `Galaxy::closest` looks, in L4 cells
+pub const SEARCH: i64 = 40;
 pub const LY: f64 = 105700.0 / 10000.0;
 const FREE: u64 = text_hash("free");
 const BREAK: u64 = text_hash("break");
@@ -250,6 +254,34 @@ impl Galaxy {
         })
     }
 
+    /// The living planet nearest to a point, but not one of the star `not`. It looks in shells of L4 cells, out to `SEARCH`.
+    pub fn closest(&self, to: &Spot, not: Option<u64>) -> Option<(Star, Living)> {
+        let mut best: Option<(f64, Star, Living)> = None;
+        for r in 0..=SEARCH {
+            // all of this shell is farther than the best one
+            if best.as_ref().is_some_and(|b| b.0 < (r as f64 - 0.5) * CELL) {
+                break;
+            }
+            for x in -r..=r {
+                for y in -r..=r {
+                    // inside the shell only its two ends are new
+                    let step = if x.abs() == r || y.abs() == r { 1 } else { 2 * r.max(1) };
+                    for z in (-r..=r).step_by(step as usize) {
+                        for s in self.stars([to.cell[0] + x, to.cell[1] + y, to.cell[2] + z]).filter(|s| s.mass < 1.3 && Some(s.seed) != not) {
+                            let far = Sun::from_star(&s).spot.minus(to).length();
+                            if best.as_ref().is_none_or(|b| far < b.0) {
+                                if let Some(l) = self.living(&s) {
+                                    best = Some((far, s, l));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        best.map(|(_, s, l)| (s, l))
+    }
+
     /// The seed of planet `index`: its identity. It does not contain the try.
     pub fn planet_seed(star: u64, index: usize) -> u64 {
         seed(&[star, index as u64, text_hash("planet")])
@@ -259,6 +291,63 @@ impl Galaxy {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn closest_is_the_closest() {
+        let g = Galaxy::load(&crate::catalogue::formulas()).without_map();
+        for ly in [[1500.0, 19990.0, 10.0], [400.0, 250.0, 12.0], [-30000.0, 9000.0, 300.0]] {
+            let to = Spot::from_ly(ly.into());
+            let far = |s: &Star| Sun::from_star(s).spot.minus(&to).length();
+            let t = std::time::Instant::now();
+            let (first, _) = g.closest(&to, None).unwrap();
+            println!("{ly:?}: {:.1} ly, {:?}", far(&first) / crate::space::LIGHT_YEAR, t.elapsed());
+            let (second, _) = g.closest(&to, Some(first.seed)).unwrap();
+            assert!(second.seed != first.seed && far(&second) >= far(&first));
+            // all the living stars of a box round it, the simple way
+            let n = (far(&second) / CELL).ceil() as i64 + 1;
+            let mut all = vec![];
+            for x in -n..=n { for y in -n..=n { for z in -n..=n {
+                all.extend(g.stars([to.cell[0] + x, to.cell[1] + y, to.cell[2] + z]).filter(|s| s.mass < 1.3 && g.living(s).is_some()).map(|s| (far(&s), s.seed)));
+            } } }
+            all.sort_by(|a, b| a.0.total_cmp(&b.0));
+            assert_eq!([all[0].1, all[1].1], [first.seed, second.seed]);
+        }
+        let t = std::time::Instant::now();
+        assert!(g.closest(&Spot::from_ly([0.0, 0.0, 400_000.0].into()), None).is_none());
+        println!("nothing there: {:?}", t.elapsed());
+    }
+
+    /// What a saved view needs: stars, orbits and clouds. When this fails on purpose, old views can show other things: make
+    /// `GENERATOR` larger, and put the new number here.
+    #[test]
+    fn places_stay() {
+        use std::fmt::Write;
+        let g = Galaxy::load(&crate::catalogue::formulas()).without_map();
+        let mut t = String::new();
+        for ly in [[1500.0, 19990.0, 10.0], [400.0, 250.0, 12.0], [-30000.0, 9000.0, 300.0]] {
+            let to = Spot::from_ly(ly.into());
+            for band in 0..4 {
+                let mut suns = g.suns_near(band, &to, 3.0 * 10f64.powi(crate::space::suns::BANDS[band].exponent as i32));
+                suns.sort_by_key(|s| s.seed);
+                for s in suns.iter().take(40) {
+                    write!(t, "{} {:.3e};", s.address(), s.mass).unwrap();
+                    for b in g.system(s).bodies {
+                        write!(t, "{} {:?} {:.3e} {:.3e},", b.path(), b.sort, b.orbit.size, b.radius).unwrap();
+                    }
+                }
+            }
+            for level in 2..5 {
+                let mut gas = g.gas_near(level, &to, 1.5 * 10f64.powi(21 - level as i32)).0;
+                gas.sort_by_key(|c| c.seed);
+                for c in gas {
+                    let p = c.spot.ly();
+                    write!(t, "{} {:.0} {:.0} {:.0} {:.2e};", c.item, p.x, p.y, p.z, c.radius).unwrap();
+                }
+            }
+        }
+        assert!(t.len() > 10_000);
+        assert_eq!((crate::GENERATOR, text_hash(&t)), (1, 7671500138658628648));
+    }
 
     /// devtools/walk.py prints these numbers, and README section 15 uses them
     #[test]

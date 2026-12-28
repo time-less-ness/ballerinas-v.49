@@ -4,9 +4,9 @@
 // the caller in metres: snow and water make it flat, and rain on water adds rings.
 //   ground:  weathered_ground(albedo, roughness, specular, height, n, p);
 //   things:  weathered(albedo, roughness, specular, height, n, p);
-// It declares the globals below: a shader that includes it must not declare them again.
+// It declares the globals below, and those of the wind: a shader that includes it must not declare them again.
 
-global uniform vec4 land_wind;             // wind x, z in m/s, gust, time in seconds
+#include "land_wind.gdshaderinc"
 global uniform vec4 land_weather;          // wet ground, snow cover, dust, fog
 global uniform vec4 land_fall;             // rain, snow, heat, lightning
 
@@ -70,11 +70,8 @@ void weather_on(inout vec3 albedo, inout float roughness, inout float specular, 
 		albedo = mix(albedo, sand, dust * 0.35 * level);
 		if (ground && px < 0.3) {
 			// streams of sand snake along the ground with the wind, fast
-			vec2 w = land_wind.xy;
-			float speed = max(length(w), 0.1);
-			vec2 f = w / speed;
-			vec2 a = vec2(dot(p.xz, f), dot(p.xz, vec2(-f.y, f.x)));
-			vec3 q = vec3(a.x * 0.12 - t * speed * 0.12, a.y * 1.1, t * 0.4);
+			vec2 f = land_way.xy, w = p.xz - land_gone.xy;
+			vec3 q = vec3(dot(w, f) * 0.12, dot(p.xz, vec2(-f.y, f.x)) * 1.1, t * 0.4);
 			q.y += 0.6 * noise(q * vec3(0.25, 0.1, 1.0), 48u);
 			float stream = pow(1.0 - abs(noise(q, 49u)), 5.0) * smoothstep(0.0, 0.4, noise(q * vec3(0.3, 0.3, 1.0) + 9.0, 50u) + 0.2);
 			float k = dust * level * stream * (1.0 - smoothstep(0.08, 0.3, px));

@@ -27,10 +27,15 @@ catalogue get a form, not only the items here. The items here are the ones we ch
 | `Biome`: warm, wet, high, sea, ice, green, hour, planet colours | `crates/core/src/biome.rs` | biome work | all |
 | `weather::sky(land, biome, time) -> Sky`: sun, day, clouds, rain, snow, dust, fog, wind, wet ground | `crates/core/src/weather.rs` | sky work | all |
 | Shader global `land_wind`: x, z wind in m/s, gust 0 to 1, time in seconds | `godot/project.godot` | sky work | grass, plants, animals, rain |
+| Shader globals `land_roll`, `land_way`, `land_gone`: the gusts, and how far the air has gone. Do not read them; include `land_wind.gdshaderinc` and call `wind_at(p)`, `wind_bend(...)` or `wind_carry(p)` | `crates/core/src/weather/air.rs` | sky work | all that the wind moves |
 | Shader global `land_weather`: wet ground, snow cover, dust, fog | `godot/project.godot` | sky work | ground, grass, plants |
 | Shader global `land_sun`: direction to the sun (x, y, z), daylight 0 to 1 | `godot/project.godot` | sky work | glow at night, flowers that close |
 
 A shader reads them as `global uniform vec4 land_wind;` and so on.
+
+**Wind.** The wind at a place is a sum of sine waves of different length that roll downwind. All things use the same waves, so
+one gust goes through the grass, the trees and the snow. Never write `wind * time` or `sin(time * f(wind))`: when the wind
+changes a little, all things jump or race. Use `land_gone`, or a beat that does not change (`wind_beat`).
 
 ## List 1: 50 animals
 

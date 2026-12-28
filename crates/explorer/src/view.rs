@@ -7,8 +7,10 @@ use ballerinas_core::atlas::{Atlas, Thing};
 use ballerinas_core::place::Place;
 use ballerinas_core::space::suns::{Sun, SUNLIKE};
 use ballerinas_core::space::Spot;
+use ballerinas_core::time::Time;
 use ballerinas_stage::scene::{Goal, Hour, Shown};
-use glam::DVec3;
+use ballerinas_core::weather::Kind;
+use glam::{DVec2, DVec3};
 
 /// Things in a line-up
 const MANY: u64 = 15;
@@ -115,12 +117,45 @@ impl Detail {
 pub struct Extra {
     /// The title of the thing that the card is about: the last one that was clicked or that the view came to
     pub select: Option<String>,
-    /// Seconds of the clock of space: where the planets are
-    pub clock: f64,
+    /// The date in space: where the planets are
+    pub date: Time,
     pub card: bool,
     pub bare: bool,
     /// The picture that the galaxy is drawn from (data/GalaxyMap)
     pub map: Option<String>,
+    /// On a land: where one stands
+    pub stand: Option<Stand>,
+}
+
+/// Where one stands on a land, where one looks, and when
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stand {
+    /// Metres from the corner of the land
+    pub at: DVec2,
+    /// Yaw and pitch in degrees
+    pub look: (f32, f32),
+    /// Metres of the eyes over the ground
+    pub eyes: f32,
+    /// The clock of the land in seconds: the weather, the wind and the animals follow it
+    pub clock: f64,
+    /// The time of the day, 0 to 1
+    pub day: f32,
+    /// The weather that the menu holds
+    pub weather: Option<Kind>,
+}
+
+/// The kind that shows when nobody chose one. A land needs no kind: there it is as if there were none.
+pub const FIRST: &str = "ash gull";
+
+/// The time of the day as 17:34:12, and back to a part of the day
+pub fn day_text(part: f32) -> String {
+    let s = (part.rem_euclid(1.0) as f64 * 86400.0).round() as u32 % 86400;
+    format!("{:02}:{:02}:{:02}", s / 3600, s / 60 % 60, s % 60)
+}
+pub fn day_read(t: &str) -> Option<f32> {
+    let n: Vec<u32> = t.split(':').map(|p| p.parse().ok()).collect::<Option<_>>()?;
+    let (h, m, s) = match n[..] { [h, m] => (h, m, 0), [h, m, s] => (h, m, s), _ => return None };
+    (h < 24 && m < 60 && s < 60).then(|| ((h * 3600 + m * 60 + s) as f64 / 86400.0) as f32)
 }
 
 /// A distance in the unit that fits, with all its digits: `ladder::read` gives the same number
@@ -263,8 +298,13 @@ impl View {
         (0..items.len()).filter(|&k| is_land(k)).max_by(|&a, &b| score(a).total_cmp(&score(b))).expect("a land")
     }
 
+    /// The kind that somebody chose. None: it is the first one of the program.
+    pub fn chosen(&self, atlas: &Atlas) -> Option<usize> {
+        (atlas.search(FIRST).first() != Some(&self.item)).then_some(self.item)
+    }
+
     /// The command that opens this view again: only what makes the picture. In space that is the target (with its star),
-    /// the distance, the direction, the clock and what is selected; the animal and the world do not show there. On a
+    /// the distance, the direction, the date and what is selected; the animal and the world do not show there. On a
     /// world it is the thing and its place: a star, or the world number.
     pub fn line(&self, atlas: &Atlas, x: &Extra) -> String {
         let quote = |t: &str| format!("'{}'", t.replace(['\'', '’'], ""));
@@ -282,19 +322,30 @@ impl View {
             if let Some((yaw, pitch)) = self.look {
                 a.push(format!("--look={yaw},{pitch}"));
             }
-            a.push(format!("--time={}", x.clock));
+            a.push(format!("--date={}", x.date.date()));
             if let Some(s) = &x.select {
                 a.push(format!("--select={}", quote(s)));
             }
         } else {
-            a.push(format!("--item={}", quote(&atlas.library.items[self.item].name)));
+            // on a land the first kind is not a choice of anybody
+            if self.mode != Mode::Land || self.chosen(atlas).is_some() {
+                a.push(format!("--item={}", quote(&atlas.library.items[self.item].name)));
+            }
             match &self.star {
                 Some(s) => a.push(format!("--star={}", quote(s))),
                 None => a.extend([format!("--seed={}", self.seed), format!("--world={}", self.world)]),
             }
-            a.extend([format!("--me={}", self.me), format!("--hour={}", self.hour.name())]);
+            let stand = x.stand.as_ref().filter(|_| self.mode == Mode::Land);
+            a.extend([format!("--me={}", self.me), format!("--hour={}", stand.map_or(self.hour.name().to_string(), |s| day_text(s.day)))]);
             if let (Mode::Land, Some([la, lo])) = (self.mode, self.spot) {
-                a.push(format!("--spot={la:.3},{lo:.3}"));
+                // all the digits: a thousandth of a degree is a hundred metres, and that is another land
+                a.push(format!("--spot={la},{lo}"));
+            }
+            if let Some(s) = stand {
+                a.extend([format!("--walk={:.2},{:.2}", s.at.x, s.at.y), format!("--look={:.2},{:.2}", s.look.0, s.look.1), format!("--eyes={:.2}", s.eyes), format!("--time={:.2}", s.clock)]);
+                if let Some(k) = s.weather {
+                    a.push(format!("--weather={}", format!("{k:?}").to_lowercase()));
+                }
             }
         }
         for (on, t) in [(self.moves, "--move"), (x.card, "--card"), (x.bare, "--bare")] {

@@ -26,6 +26,8 @@ pub struct Weather {
     /// One kind all the time (to look at it): --weather
     pub force: Option<Kind>,
     land: u64,
+    /// The way of the wind and its gusts
+    air: weather::Air,
     /// Height of the ground at the start: the clouds are over it
     floor: f32,
     hue: f32,
@@ -60,7 +62,7 @@ impl Weather {
         // it is always round the eyes; Godot must not cut it away
         cloud_box.set_extra_cull_margin(16384.0);
         parent.add_child(&cloud_box);
-        Weather { biome: Biome::MILD, force: None, land, floor, hue: sky_hue(world), sky: material("land_sky"), clouds, cloud_box, mesh }
+        Weather { biome: Biome::MILD, force: None, land, air: weather::Air::new(land), floor, hue: sky_hue(world), sky: material("land_sky"), clouds, cloud_box, mesh }
     }
 
     /// The clock goes to this hour; then the day goes on
@@ -74,7 +76,15 @@ impl Weather {
             Hour::Morning => steps.clone().find(|&h| sun(h) > 0.37).unwrap_or(0.32),
             Hour::Evening => steps.clone().find(|&h| h > 0.5 && sun(h) < 0.1).unwrap_or(0.74),
         };
-        self.biome.hour = (h as f64 - clock / DAY).rem_euclid(1.0) as f32;
+        self.set(h, clock);
+    }
+    /// The same, to a part of the day
+    pub fn set(&mut self, day: f32, clock: f64) {
+        self.biome.hour = (day as f64 - clock / DAY).rem_euclid(1.0) as f32;
+    }
+    /// The part of the day now
+    pub fn day(&self, clock: f64) -> f32 {
+        weather::hour(&self.biome, clock)
     }
 
     pub fn now(&self, time: f64) -> Sky {
@@ -204,10 +214,17 @@ impl Weather {
         let drift = anchor - weather::drift(self.land, time).as_dvec2();
         let clock = time.rem_euclid(super::fall::CLOCK) as f32;
         rs.global_shader_parameter_set("land_wind", &Vector4::new(s.wind.x, s.wind.y, s.gust, clock).to_variant());
+        self.air.step(s.wind, time);
+        let (gone, corner) = (self.air.gone, anchor.rem_euclid(DVec2::splat(weather::ROUND)));
+        let (bows, way) = (self.air.bows(anchor), self.air.way);
+        rs.global_shader_parameter_set("land_roll", &Vector4::from_array(self.air.phases(anchor)).to_variant());
+        rs.global_shader_parameter_set("land_way", &Vector4::new(way.x as f32, way.y as f32, bows[0], bows[1]).to_variant());
+        rs.global_shader_parameter_set("land_gone", &Vector4::new(gone.x as f32, gone.y as f32, corner.x as f32, corner.y as f32).to_variant());
         rs.global_shader_parameter_set("land_fall", &Vector4::new(s.rain, s.snow, s.heat, s.lightning).to_variant());
         rs.global_shader_parameter_set("land_weather", &Vector4::new(s.wet, s.snow_cover, s.dust, s.fog).to_variant());
         rs.global_shader_parameter_set("land_sun", &Vector4::new(s.sun.x, s.sun.y, s.sun.z, day).to_variant());
-        rs.global_shader_parameter_set("land_cloud", &Vector4::new(drift.x as f32, drift.y as f32, base, s.cover).to_variant());
+        // y is the height: `drift` is x and z of the land
+        rs.global_shader_parameter_set("land_cloud", &Vector4::new(drift.x as f32, base, drift.y as f32, s.cover).to_variant());
         s
     }
 }

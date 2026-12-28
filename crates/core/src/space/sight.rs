@@ -93,7 +93,8 @@ impl Sight {
     /// The farthest first
     pub fn all(&self, eye: &Spot) -> Vec<(f64, &Gas)> {
         let mut out: Vec<(f64, f64, &Gas)> = self.there.values().map(|(t, c)| (c.spot.minus(eye).length(), *t, c)).collect();
-        out.sort_by(|a, b| b.0.total_cmp(&a.0));
+        // the jet of the core and its ring have the same middle: their order must not change either
+        out.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.2.seed.cmp(&b.2.seed)));
         out.into_iter().map(|x| (x.1, x.2)).collect()
     }
 }

@@ -117,6 +117,7 @@ impl Menu {
             Menu::Worlds => vec![
                 item("Next", &format!("no. {}", s.view.world.saturating_add(1)), Cmd::World(1)),
                 item("Random", "", Cmd::RandomWorld),
+                item("Closest", "to what is selected, or here", Cmd::Closest),
                 item("Previous", "the view before (B)", Cmd::Back),
             ],
             Menu::View => vec![
@@ -124,6 +125,7 @@ impl Menu {
                 item("Light", s.view.hour.name(), Cmd::Open(Menu::Hour)),
                 item("Weather", s.weather.map_or("as it comes", Kind::name), Cmd::Open(Menu::Weather)),
                 item("Detail", s.detail.name(), Cmd::Open(Menu::Detail)),
+                item("Now", "in space: the date of today", Cmd::Now),
                 item("Movement", on(s.view.moves), Cmd::Moves),
                 item("Card", on(s.card), Cmd::Card),
                 item("Hide all text", "", Cmd::Bare),

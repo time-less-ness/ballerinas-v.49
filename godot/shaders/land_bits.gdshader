@@ -86,11 +86,11 @@ void vertex() {
 		vec3 nrm = r * NORMAL;
 		if (kind == FLOWER) {
 			// the stem bends in the wind
-			float speed = length(land_wind.xy);
-			vec2 way = speed > 0.01 ? land_wind.xy / speed : vec2(1.0, 0.0);
-			float sway = min(speed * 0.02, 0.25) * (0.7 + 0.3 * sin(land_wind.w * (2.0 + u4) + u1 * TAU));
-			float k = VERTEX.y / 0.36;
-			v.xz += way * sway * k * k * 0.3 * size;
+			float gust;
+			vec2 bend = 0.8 * wind_bend(root, u1 * TAU, gust);
+			float angle = max(length(bend), 1e-4), tall = 0.36 * size;
+			vec2 arc = wind_arc(angle, v.y / tall) * tall;
+			v = vec3(v.x + bend.x / angle * arc.x, arc.y, v.z + bend.y / angle * arc.x);
 			// a little lower in tall grass
 			v.y -= 0.03;
 		} else {

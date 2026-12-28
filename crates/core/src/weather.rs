@@ -5,9 +5,11 @@
 
 use crate::biome::Biome;
 use crate::seed::{mix, seed, u01};
-use glam::{Vec2, Vec3};
+use glam::{DVec2, Vec2, Vec3};
 
+mod air;
 mod preset;
+pub use air::{Air, ROUND};
 pub use preset::preset;
 
 /// The kinds of weather (LANDLIFE.md, list 3)
@@ -70,7 +72,7 @@ pub struct Sky {
     pub heat: f32,
     /// Chance of a flash of lightning in one second
     pub lightning: f32,
-    /// Metres each second, along the ground (x, z)
+    /// Metres each second, along the ground (x, z): the mean over the land. The gusts are in `Air`.
     pub wind: Vec2,
     /// How much the wind comes in gusts
     pub gust: f32,
@@ -236,10 +238,12 @@ pub fn sky_as(land: u64, biome: &Biome, time: f64, force: Option<Kind>) -> Sky {
     let sun = sun(land, biome, hour);
     // fog is thickest a little after sunrise
     let morning = libm::expf(-((hour - 0.29) / 0.1).powi(2));
-    // the wind turns slowly round the usual direction, and comes in gusts
-    let a = u01(mix(land ^ 0x3171)) as f32 * std::f32::consts::TAU + 1.4 * (wave(land, 1, time / 240.0) - 0.5);
-    let gusts = smooth(0.45, 1.0, wave(land, 2, time / 5.0)) * 0.85 + 0.15 * wave(land, 3, time / 2.5);
-    let speed = l.wind * (0.75 + 0.5 * wave(land, 4, time / 90.0)) * (1.0 + 1.3 * l.gust * gusts);
+    // the wind turns slowly round the usual direction, and is stronger and weaker: sines of different periods
+    let start = u01(mix(land ^ 0x3172)) * 1000.0;
+    let s = |turn: f64, shift: f64| libm::sin((time + start) * turn + shift) as f32;
+    let turn = 0.34 * s(0.019, 0.0) + 0.22 * s(0.043, 1.9) + 0.10 * s(0.113, 4.0);
+    let speed = l.wind * (1.0 + 0.20 * s(0.031, 0.7) + 0.14 * s(0.073, 2.6) + 0.08 * s(0.171, 5.1));
+    let wind = Vec2::from_angle(turn).rotate(usual(land).as_vec2()) * speed;
     let past = |k: usize, step: f64| look(land, biome, time - k as f64 * step, force);
     let wet = (0..12).map(|k| past(k, 60.0).rain * 0.35 * 0.8f32.powi(k as i32)).sum::<f32>().min(1.0);
     let lying = (0..16).map(|k| past(k, 90.0).snow * 0.22 * 0.9f32.powi(k as i32)).sum::<f32>().min(1.0);
@@ -258,17 +262,21 @@ pub fn sky_as(land: u64, biome: &Biome, time: f64, force: Option<Kind>) -> Sky {
         fog: (l.fog * (0.6 + 0.4 * morning)).min(1.0),
         heat: l.heat * smooth(0.0, 0.5, sun.y),
         lightning: l.lightning,
-        wind: Vec2::from_angle(a) * speed,
+        wind,
         gust: l.gust,
         wet,
         snow_cover: biome.ice.max(lying),
     }
 }
 
+/// The usual direction of the wind on a land (x, z)
+pub fn usual(land: u64) -> DVec2 {
+    DVec2::from_angle(u01(mix(land ^ 0x3171)) * std::f64::consts::TAU)
+}
+
 /// How far the clouds have gone with the wind at a time, in metres (x, z)
 pub fn drift(land: u64, time: f64) -> Vec2 {
-    let a = u01(mix(land ^ 0x3171)) * std::f64::consts::TAU;
-    let d = glam::DVec2::from_angle(a);
+    let d = usual(land);
     let p = d * 6.0 * time + d.perp() * 400.0 * (wave(land, 5, time / 300.0) as f64 - 0.5);
     p.as_vec2()
 }
@@ -340,7 +348,7 @@ mod tests {
             let s = sky(11, &b, k as f64 * 0.5);
             assert!((s.cover - last.cover).abs() < 0.01, "cover at {k}");
             assert!((s.rain - last.rain).abs() < 0.01 && (s.fog - last.fog).abs() < 0.01);
-            assert!((s.wind - last.wind).length() < 2.0, "wind at {k}");
+            assert!((s.wind - last.wind).length() < 0.5, "wind at {k}");
             assert!((s.wet - last.wet).abs() < 0.01 && s.sun.angle_between(last.sun) < 0.01);
             last = s;
         }

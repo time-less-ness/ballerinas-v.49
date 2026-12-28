@@ -22,7 +22,7 @@ pub enum Level {
 impl Cmd {
     /// A step to another thing: its menu stays open, so the same letter goes on
     pub fn steps(self) -> bool {
-        matches!(self, Cmd::Item(..) | Cmd::RandomItem(_) | Cmd::World(_) | Cmd::RandomWorld | Cmd::Me(_))
+        matches!(self, Cmd::Item(..) | Cmd::RandomItem(_) | Cmd::World(_) | Cmd::RandomWorld | Cmd::Closest | Cmd::Me(_))
     }
 }
 
@@ -81,6 +81,10 @@ pub enum Cmd {
     Me(i64),
     RandomItem(Life),
     RandomWorld,
+    /// The nearest living world to what is selected, or to the middle of the view
+    Closest,
+    /// In space: the date of today
+    Now,
     Mode(Mode),
     /// Fly to this level, from where you are
     Level(Level),

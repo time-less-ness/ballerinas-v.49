@@ -149,20 +149,21 @@ impl Tiles {
         a.set(ArrayType::NORMAL.ord() as usize, &PackedVector3Array::from(m.normal.as_slice()).to_variant());
         a.set(ArrayType::INDEX.ord() as usize, &self.index.to_variant());
         a.set(ArrayType::CUSTOM0.ord() as usize, &PackedFloat32Array::from(m.coarse.as_flattened()).to_variant());
+        // For the shader, the same at each point: the corner of the tile (it draws stones and grass at the true place),
+        // and where the tile goes to the coarser form. No instance uniforms: tiles come and go all the time, and Godot
+        // can then give one node its place in their buffer two times.
+        let c = corner(&self.form, m.key);
+        let part = |v: f64| v.rem_euclid(4096.0) as f32;
+        let [from, to] = if m.key.0 > 0 { morph(side(&self.form, m.key.0)) } else { [1e9, 2e9] };
+        let same = |x: f32, y: f32| PackedVector2Array::from(vec![Vector2::new(x, y); m.at.len()].as_slice()).to_variant();
+        a.set(ArrayType::TEX_UV.ord() as usize, &same(part(c.x), part(c.y)));
+        a.set(ArrayType::TEX_UV2.ord() as usize, &same(from as f32, to as f32));
         let mut mesh = ArrayMesh::new_gd();
         mesh.add_surface_from_arrays_ex(PrimitiveType::TRIANGLES, &a).flags(custom_format()).done();
         mesh.surface_set_material(0, &self.look);
         let mut node = MeshInstance3D::new_alloc();
         node.set_mesh(&mesh);
         node.set_position(self.place(m.key));
-        // the shader draws stones and grass at the true place, and that needs the corner of the tile
-        let c = corner(&self.form, m.key);
-        let part = |v: f64| v.rem_euclid(4096.0) as f32;
-        node.set_instance_shader_parameter("tile_corner", &Vector2::new(part(c.x), part(c.y)).to_variant());
-        if m.key.0 > 0 {
-            let [from, to] = morph(side(&self.form, m.key.0));
-            node.set_instance_shader_parameter("morph", &Vector2::new(from as f32, to as f32).to_variant());
-        }
         (m.key, node)
     }
 }

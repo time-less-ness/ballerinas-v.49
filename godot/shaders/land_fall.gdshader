@@ -1,13 +1,13 @@
 // What falls and blows round the eyes: rain, snow, sand, and the dust of a whirl (crates/stage/src/scene/land/fall.rs).
-// The mesh is only quads; each quad is one drop. Its place is a function of its lot and the clock, so there is
-// no state, and the same time gives the same picture. A drop lives in a box round the eyes: when it goes out of one
+// The mesh is only quads; each quad is one drop. Its place is its lot plus the way that the air has gone and
+// how far it fell. It is never wind * time: then all drops jump when the wind changes. A drop lives in a box round the eyes: when it goes out of one
 // side, it comes in at the other.
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, world_vertex_coords, shadows_disabled;
 
 #include "noise.gdshaderinc"
+#include "land_wind.gdshaderinc"
 
-global uniform vec4 land_wind;             // wind x, z in m/s, gust, time in seconds
 global uniform vec4 land_sun;              // to the sun, daylight
 
 const int RAIN = 0;
@@ -22,8 +22,9 @@ uniform float amount = 0.0;
 // Half the side of the box, and its height
 uniform float reach = 20.0;
 uniform float tall = 16.0;
-// Metres each second down
+// Metres each second down, and metres that the drops fell until now (modulo 100 boxes)
 uniform float speed = 8.0;
+uniform float fallen = 0.0;
 // The width of a drop in metres, and how strong it is
 uniform float thick = 0.002;
 uniform float strong = 0.3;
@@ -33,7 +34,7 @@ uniform vec3 colour = vec3(0.7, 0.75, 0.8);
 // The height of the ground under the eyes (sand goes along it)
 uniform float ground = 0.0;
 // A whirl: its foot (x, y, z) and how much it is there; its height and width
-instance uniform vec4 whirl = vec4(0.0);
+uniform vec4 whirl = vec4(0.0);
 uniform vec2 whirl_size = vec2(28.0, 2.0);
 
 uniform sampler2D depth : hint_depth_texture, filter_nearest;
@@ -67,34 +68,39 @@ void vertex() {
 	float size = thick, fade = 1.0;
 	if (mode == RAIN || mode == SNOW) {
 		vec3 box = vec3(2.0 * reach, tall, 2.0 * reach);
-		float fall = speed * (0.8 + 0.4 * r2.x);
-		vec3 v = vec3(wind.x, -fall, wind.y) * vec3(0.9 + 0.2 * r2.y, 1.0, 0.9 + 0.2 * r2.y);
-		p = r.xyz * box + v * t;
+		// some fall faster: in steps of a tenth, so that `fallen` can go round
+		float quick = 0.8 + 0.1 * floor(r2.x * 5.0);
+		vec3 air = vec3(land_gone.x - land_gone.z, -fallen * quick, land_gone.y - land_gone.w);
+		// the gusts push the drops together and apart: the box is where the drops at the eyes come from
+		vec3 mid = eye - wind_carry(eye.xz);
+		vec3 from = boxed(r.xyz * box + air, mid, box);
+		p = from + wind_carry(from.xz);
+		vec2 v = wind_at(from.xz);
+		along = vec3(v.x, -speed * quick, v.y) * streak;
 		if (mode == SNOW) {
-			// flakes swirl: each on its own small circle, and all in slow eddies of the wind
-			float ph = r2.z * TAU, w = 0.8 + 0.8 * r2.w;
-			p += 0.35 * vec3(sin(t * w + ph), 0.3 * sin(t * 1.7 * w + 2.0 * ph), cos(t * 0.9 * w + ph));
-			vec3 e = p * 0.12 + vec3(0.0, t * 0.15, 0.0);
-			p += (1.0 + land_wind.z) * vec3(noise(e, 3u), 0.3 * noise(e, 4u), noise(e, 5u)) * 1.5;
-			size = thick * (0.6 + 0.8 * r2.x);
-		} else {
-			along = v * streak;
+			// each flake also goes round on its own small way
+			float ph = r2.z * TAU, w = 0.8 + 1.2 * r2.w;
+			p += 0.22 * vec3(sin(t * wind_beat(w) + ph), 0.3 * sin(t * wind_beat(1.7 * w) + 2.0 * ph), cos(t * wind_beat(0.9 * w) + ph));
+			size = thick * (0.5 + r2.y * r2.y);
 		}
-		p = boxed(p, eye, box);
-		vec3 d = p - eye;
+		vec3 d = from - mid;
 		fade = (1.0 - smoothstep(0.75, 1.0, max(abs(d.x), abs(d.z)) / reach)) * (1.0 - smoothstep(0.7, 1.0, abs(d.y) * 2.0 / tall));
 	} else if (mode == SAND) {
 		// grains hop low along the ground, fast; a few are soft clouds of dust, higher and slower
 		vec3 box = vec3(2.0 * reach, 1.0, 2.0 * reach);
 		bool cloud = r2.w < 0.03;
-		float gust = 1.0 + land_wind.z * 0.5 * sin(t * 0.7 + r.x * 3.0);
-		vec3 v = vec3(wind.x, 0.0, wind.y) * (cloud ? 0.7 : 1.1) * (0.8 + 0.4 * r2.x);
-		p = boxed(vec3(r.x * box.x, 0.0, r.z * box.z) + v * t * gust, eye, box);
-		float hop = fract(t * (1.2 + r2.y) + r.y);
+		// parts of the wind in steps of a tenth, so that `land_gone` can go round
+		float part = cloud ? 0.6 + 0.1 * floor(r2.x * 3.0) : 0.9 + 0.1 * floor(r2.x * 5.0);
+		vec2 air = land_gone.xy * part - land_gone.zw;
+		vec3 mid = eye - vec3(1.0, 0.0, 1.0) * part * wind_carry(eye.xz);
+		vec3 from = boxed(vec3(r.x * box.x + air.x, 0.0, r.z * box.z + air.y), mid, box);
+		p = from + part * wind_carry(from.xz);
+		vec2 blow = part * wind_at(from.xz);
+		vec3 v = vec3(blow.x, 0.0, blow.y);
+		float hop = fract(t * round((1.2 + r2.y) * 3600.0) / 3600.0 + r.y);
 		p.y = ground + (cloud ? 0.5 + 6.0 * r.y * r.y : 1.8 * r.y * r.y + 0.25 * sin(PI * hop));
 		// the ground is not flat: away from the eyes it can be higher or lower
-		vec3 d = p - eye;
-		fade = 1.0 - smoothstep(0.7, 1.0, length(d.xz) / reach);
+		fade = 1.0 - smoothstep(0.7, 1.0, length(from.xz - mid.xz) / reach);
 		if (cloud) {
 			size = 1.5 + 3.5 * r2.z;
 		} else {
@@ -114,11 +120,12 @@ void vertex() {
 	float dist = length(to);
 	// a drop thinner than a pixel is a pixel, but fainter (less than true: else fine rain is not seen)
 	float w = max(size, 1.2 * pixel * dist);
-	see = fade * float(r.w < amount) * sqrt(size / w) * smoothstep(0.5, 2.5, dist);
+	see = fade * float(r.w < amount) * sqrt(size / w) * (mode == SNOW ? smoothstep(1.0, 4.0, dist) : smoothstep(0.5, 2.5, dist));
 	soft = (mode == SAND && along == vec3(0.0)) || mode == WHIRL ? 1.0 : 0.0;
 	if (along != vec3(0.0)) {
 		vec3 side = normalize(cross(along, to));
-		float l = max(length(along), 3.0 * pixel * dist);
+		// a flake is as long as it is wide, and a little more when it is fast
+		float l = mode == SNOW ? w + length(along) : max(length(along), 3.0 * pixel * dist);
 		p += normalize(along) * (q.y - 0.5) * l + side * (q.x - 0.5) * w;
 	} else {
 		p += (right * (q.x - 0.5) + up * (q.y - 0.5)) * w;

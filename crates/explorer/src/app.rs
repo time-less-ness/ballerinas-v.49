@@ -11,7 +11,8 @@ use ballerinas_core::atlas::Atlas;
 use ballerinas_core::form::recipes;
 use ballerinas_core::place::Place;
 use ballerinas_core::seed::seed;
-use ballerinas_core::space::LIGHT_YEAR;
+use ballerinas_core::space::{ladder, Spot, LIGHT_YEAR};
+use ballerinas_core::time::Time;
 use ballerinas_stage::camera::{Orbit, OrbitPose, Walk, FIELD};
 use ballerinas_stage::input::{Act, Pointer, Sign};
 use ballerinas_stage::render::{v3, Paint};
@@ -20,7 +21,7 @@ use ballerinas_stage::ui::{theme, Ask, Finder, Inbox, NameTags, Pie, Row, Shelf,
 use crate::catalogue::{Catalogue, Entry};
 use glam::{vec2, vec3, DVec2, DVec3, Vec3};
 use godot::classes::control::{LayoutPreset, MouseFilter};
-use godot::classes::{Camera3D, CanvasLayer, Control, DisplayServer, Engine, INode3D, Input, InputEvent, InputEventKey, InputEventMouseButton, Node3D, Os, ProjectSettings, RenderingServer, Time};
+use godot::classes::{Camera3D, CanvasLayer, Control, DisplayServer, Engine, INode3D, Input, InputEvent, InputEventKey, InputEventMouseButton, Node3D, Os, ProjectSettings, RenderingServer, Time as Clock};
 use godot::classes::display_server::VSyncMode;
 use godot::global::{Key, MouseButton};
 use godot::prelude::*;
@@ -444,7 +445,7 @@ impl App {
             falls: false,
             clock: 0.0,
             // a new order of random things for each start, but not for the robot
-            dice: if args.self_test > 0 { 1 } else { Time::singleton().get_unix_time_from_system() as u64 },
+            dice: if args.self_test > 0 { 1 } else { Clock::singleton().get_unix_time_from_system() as u64 },
             frames: 0,
             sums: [0.0; 5],
             steady: (0.0, 0.0, 0.0),
@@ -456,9 +457,6 @@ impl App {
             args,
         };
         a.set_scene();
-        if let (Some(t), true, None) = (a.args.time, a.in_space(), &a.args.shot) {
-            a.space.as_mut().unwrap().time = t;
-        }
         a.hud.show(!a.bare);
         let (turn, zoom) = (a.args.turn, a.args.zoom);
         if a.in_space() {
@@ -469,7 +467,7 @@ impl App {
             a.walk.turn(turn.0, turn.1);
             a.walk.zoom(zoom);
             // a picture has no time to rise or sink
-            a.walk.height = 1.7 / zoom;
+            a.walk.height /= zoom;
         } else {
             a.orbit.turn(turn.0, turn.1);
         }
@@ -721,15 +719,31 @@ impl App {
         if self.view.mode == Mode::Land {
             let first = &self.things[0];
             let landing = self.view.landing(atlas, &self.place);
-            let living = Living::choose(atlas, &self.place, Some(self.view.item), &landing.biome);
+            let living = Living::choose(atlas, &self.place, self.view.chosen(atlas), &landing.biome);
+            // the clock of a line that was copied
+            if self.args.shot.is_none() {
+                self.clock = self.args.time.take().unwrap_or(self.clock);
+            }
             let mut root = self.camera.get_parent().expect("a parent").cast::<Node3D>();
             match Land::new(&mut root, &first.thing, &living, &self.paint, self.clock, &landing) {
                 Ok(mut l) => {
                     l.sky.force = self.args.weather;
-                    if let Some(h) = self.args.hour {
-                        l.sky.jump(h, self.clock);
+                    let clock = if self.args.shot.is_some() { self.shot_clock() } else { self.clock };
+                    // what a copied line tells holds for this land only
+                    match (self.args.day.take(), self.args.hour) {
+                        (Some(d), _) => l.sky.set(d, clock),
+                        (None, Some(h)) => l.sky.jump(h, clock),
+                        _ => {}
                     }
                     self.walk = l.start();
+                    if let Some((yaw, pitch)) = self.args.look.take() {
+                        (self.walk.yaw, self.walk.pitch) = (yaw as f32, pitch.clamp(-89.0, 89.0) as f32);
+                    }
+                    let (at, eyes) = (self.args.walk.take(), self.args.eyes.take());
+                    if at.is_some() || eyes.is_some() {
+                        let at = at.unwrap_or(self.walk.at);
+                        self.walk.stand(at, eyes.unwrap_or(self.walk.height), l.height(at));
+                    }
                     self.land = Some(l);
                     self.hud.veil(if std::mem::take(&mut self.falls) { self.walk.sink(3200.0, 60.0); CLOUDS } else { Color::BLACK });
                 }
@@ -771,7 +785,12 @@ impl App {
         let flies = self.flies;
         if self.space.is_none() {
             let mut root = self.camera.get_parent().expect("a parent").cast::<Node3D>();
-            self.space = Some(Space::new(&mut root, atlas, self.args.voxels)?);
+            let mut s = Space::new(&mut root, atlas)?;
+            // for a picture, a measure or the robot it is always the same moment
+            if let Some(t) = self.args.date.or((!self.args.person()).then(|| Time::from_seconds(3.0))) {
+                (s.time, s.real) = (t, false);
+            }
+            self.space = Some(s);
         }
         let s = self.space.as_mut().unwrap();
         let goal = self.view.goal(atlas);
@@ -806,6 +825,10 @@ impl App {
         self.name_space();
         Ok(())
     }
+    /// The moment of a picture
+    fn shot_clock(&self) -> f64 {
+        self.args.time.unwrap_or(3.0)
+    }
     /// The line that opens this view again, with what is selected
     fn copy_line(&self) -> String {
         self.here().line(self.atlas(), &self.extra())
@@ -815,10 +838,14 @@ impl App {
         let space = self.space.as_ref().filter(|_| self.in_space());
         Extra {
             select: self.selected.as_ref().filter(|_| space.is_some()).map(|f| f.title.clone()),
-            clock: space.map_or(0.0, |s| s.time),
+            date: space.map_or(Time::default(), |s| s.time),
             card: self.hud.card.is_open(),
             bare: self.bare,
             map: self.atlas().galaxy.map().map(|m| m.source.clone()),
+            stand: self.land.as_ref().map(|l| {
+                let w = &self.walk;
+                Stand { at: w.at, look: (w.yaw.rem_euclid(360.0), w.pitch), eyes: w.height, clock: self.clock, day: l.sky.day(self.clock), weather: self.args.weather }
+            }),
         }
     }
     /// What this view is about, in a few words: the selected thing, or the place, or the animal
@@ -853,9 +880,22 @@ impl App {
         if !a.card {
             self.hud.card.close();
         }
-        self.change(a.view);
-        if let (Some(t), true) = (a.time, self.in_space()) {
-            self.space.as_mut().unwrap().time = t;
+        // a land: also where one stood, and when
+        if a.view.mode == Mode::Land {
+            (self.args.walk, self.args.look, self.args.eyes, self.args.day, self.args.time) = (a.walk, a.look, a.eyes, a.day, a.time);
+            (self.args.hour, self.args.weather) = (a.hour, a.weather);
+            self.history.push(self.here());
+            self.view = a.view;
+            self.show_view();
+        } else {
+            self.change(a.view);
+        }
+        if let (Some(t), true) = (a.date, self.in_space()) {
+            let s = self.space.as_mut().unwrap();
+            (s.time, s.real) = (t, false);
+        }
+        if e.version != ballerinas_core::GENERATOR {
+            self.hud.say(&format!("Saved with version {} of the galaxy; this is {}. It can look different", e.version, ballerinas_core::GENERATOR));
         }
     }
     /// The galaxy loads once, at the start: another picture of it is a new start, at the same view
@@ -995,6 +1035,37 @@ impl App {
         }
         self.change(v);
     }
+    /// The address of the star with the nearest living world: to the selected thing, or to the middle of the view. Not the
+    /// world where the view is now.
+    fn closest(&mut self) -> Option<String> {
+        use ballerinas_core::space::suns::Sun;
+        let g = &self.atlas().galaxy;
+        let home = Sun::from_star(&self.place.star);
+        let (from, not) = match self.space.as_ref().filter(|_| self.in_space()) {
+            None => (home.spot, Some(home.seed)),
+            Some(s) => {
+                let from = match self.selected.as_ref().map(|f| &f.about) {
+                    Some(About::Cloud(c)) => c.spot,
+                    Some(About::Star(sun) | About::Body(sun, _)) => sun.spot,
+                    Some(About::Core) => Spot::CORE,
+                    Some(About::Region(spot, _)) => *spot,
+                    None => s.target(),
+                };
+                (from, s.body().filter(|(_, b)| b.living.is_some()).map(|(sun, _)| sun.seed))
+            }
+        };
+        match g.closest(&from, not) {
+            Some((star, _)) => {
+                let sun = Sun::from_star(&star);
+                self.hud.say(&format!("The closest living world: {} ly", ladder::number(sun.spot.minus(&from).length() / LIGHT_YEAR)));
+                Some(sun.address())
+            }
+            None => {
+                self.hud.say(&format!("No living world within {} ly", ladder::number(ballerinas_core::galaxy::SEARCH as f64 * ballerinas_core::space::CELL / LIGHT_YEAR)));
+                None
+            }
+        }
+    }
     fn first_side(&mut self) {
         (self.orbit.goal.yaw, self.orbit.goal.pitch) = if self.fresh_pose { (22.0, 30.0) } else { (START.yaw, START.pitch) };
     }
@@ -1062,6 +1133,20 @@ impl App {
                 v.mode = v.mode.of_things();
             }
             Cmd::RandomWorld => (v.world, v.star, v.at, v.far, v.look) = (self.random() % 100_000, None, At::Planet, None, None),
+            Cmd::Closest => {
+                let Some(star) = self.closest() else { return };
+                (v.star, v.at, v.far, v.look, v.spot) = (Some(star), At::Planet, None, None, None);
+            }
+            Cmd::Now => {
+                if !self.in_space() {
+                    return self.hud.say("Only space has a date, for now");
+                }
+                self.view.moves = false;
+                let s = self.space.as_mut().unwrap();
+                (s.runs, s.real, s.time) = (false, true, Time::now());
+                let date = s.time.short();
+                return self.hud.say(&format!("It is now: {date}"));
+            }
             Cmd::Mode(m) => {
                 v = self.here();
                 v.mode = m;
@@ -1090,8 +1175,10 @@ impl App {
                 self.view.moves = !self.view.moves;
                 if self.in_space() {
                     let on = self.view.moves;
-                    self.space.as_mut().unwrap().runs = on;
-                    return self.hud.say(if on { "The planets move: time is fast" } else { "Time is real" });
+                    let s = self.space.as_mut().unwrap();
+                    s.runs = on;
+                    let date = s.time.short();
+                    return self.hud.say(&if on { "The planets move: time is fast".to_string() } else { format!("Time is as slow as real. It is {date}. V, Now: back to today") });
                 }
                 self.fresh = self.land.is_none();
                 return;
@@ -1192,7 +1279,7 @@ impl App {
             Cmd::Snapshot => {
                 let name: String = atlas.library.items[self.view.item].name.chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
                 let dir = format!("{}../out", ProjectSettings::singleton().globalize_path("res://"));
-                let file = format!("{dir}/{name}-{}.png", Time::singleton().get_unix_time_from_system() as u64);
+                let file = format!("{dir}/{name}-{}.png", Clock::singleton().get_unix_time_from_system() as u64);
                 let ok = std::fs::create_dir_all(&dir).is_ok() && self.save(&file);
                 return self.hud.say(&if ok { format!("Saved: out{}", &file[dir.len()..]) } else { format!("Cannot save {file}") });
             }
@@ -1255,8 +1342,8 @@ impl App {
         for words in self.answers.take() {
             self.ask.close();
             if let Some((title, view)) = self.adding.take() {
-                let added = Time::singleton().get_unix_time_from_system() as u64;
-                self.catalogue.all.push(Entry { title: title.clone(), description: words.trim().to_string(), view, added });
+                let added = Clock::singleton().get_unix_time_from_system() as u64;
+                self.catalogue.all.push(Entry { title: title.clone(), description: words.trim().to_string(), view, added, version: ballerinas_core::GENERATOR });
                 let said = match self.catalogue.save() { Ok(()) => format!("In the catalogue: {title}"), Err(e) => format!("Cannot save the catalogue: {e}") };
                 self.hud.say(&said);
                 if self.shelf.is_open() {
@@ -1315,7 +1402,8 @@ impl App {
             self.clock += dt;
         }
         if self.args.shot.is_some() {
-            self.clock = self.args.time.unwrap_or(3.0);        // the same picture in each run
+            // the same picture in each run; with --flight, 30 pictures for each second
+            self.clock = self.shot_clock() + self.flown.saturating_sub(30) as f64 / 30.0;
         }
         let full = self.args.shot.is_some() || self.args.self_test > 0;
         if let Some(s) = self.space.as_mut() {
@@ -1384,7 +1472,7 @@ impl App {
         let s = self.space.as_mut().unwrap();
         let (mut go, mut dt) = (go, dt);
         if self.args.shot.is_some() {
-            s.time = self.args.time.unwrap_or(3.0);
+            s.time = self.args.date.unwrap_or(Time::from_seconds(3.0));
             if self.flown > 0 {
                 (go.x, dt) = (1.0, 1.0 / 30.0);
             }

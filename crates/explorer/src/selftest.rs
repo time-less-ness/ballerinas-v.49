@@ -135,6 +135,8 @@ fn space() -> Vec<Step> {
         Key(self::Key::I), See("a card in space", |e| e.card_open()), Key(self::Key::I),
         Key(self::Key::SPACE), Wait(30), Key(self::Key::SPACE),
         Do(Cmd::RandomWorld), Wait(5), See("another planet, and it is selected", |e| e.selected().is_some_and(|s| !s.1)), See("another planet", |e| e.space().is_some_and(|s| s.body().is_some())),
+        Do(Cmd::Closest), Wait(5), See("the closest living world", |e| e.space().is_some_and(|s| s.body().is_some_and(|(_, b)| b.living.is_some())) && e.view().star.is_some()),
+        Do(Cmd::Now), Wait(3), See("it is now", |e| e.space().is_some_and(|s| s.real)),
         // 1 goes down to the selected planet with life
         Do(Cmd::Level(Level::Land)), Wait(10), See("1 lands on the selected planet", |e| e.view().mode == Mode::Land),
         Do(Cmd::Mode(Mode::Space)), Wait(10),

@@ -13,6 +13,8 @@ use std::f64::consts::TAU;
 const DOT: f64 = 2.6;
 /// Points of an orbit
 const LINE: usize = 512;
+/// Seconds until the gas round the hole looks the same again: ROUND of space_hole.gdshader, at 0.02 for a second
+const HOLE_ROUND: f64 = 1200.0;
 
 struct Ball {
     node: Gd<MeshInstance3D>,
@@ -106,7 +108,7 @@ impl Bodies {
     }
 
     /// How much light comes from the things in the window, 0 to 1
-    pub fn light(&self, s: Option<&System>, eye: &Spot, gaze: &Gaze, t: f64) -> f64 {
+    pub fn light(&self, s: Option<&System>, eye: &Spot, gaze: &Gaze, t: Time) -> f64 {
         let Some(s) = s else { return 0.0 };
         let from = s.sun.spot.minus(eye);
         let part = |d: DVec3, r: f64| {
@@ -125,7 +127,7 @@ impl Bodies {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn update(&mut self, now: Option<&System>, eye: &Spot, gaze: &Gaze, t: f64, power: f64, high: f32, fine: f32, dt: f64) {
+    pub fn update(&mut self, now: Option<&System>, eye: &Spot, gaze: &Gaze, t: Time, power: f64, high: f32, fine: f32, dt: f64) {
         let px = pixel(1.0, high) as f64;
         self.sets.retain_mut(|s| {
             s.there = (s.there + if s.goes { -dt } else { dt } / 0.5).clamp(0.0, 1.0);
@@ -145,14 +147,14 @@ impl Bodies {
         if there > 0.0 {
             self.hole.place(d, self.hole_wide, 15.0, high);
             self.hole.set("there", (there as f32).to_variant());
-            self.hole.set("time", ((t * 0.02) as f32 % 10_000.0).to_variant());
+            self.hole.set("time", ((t.turn(HOLE_ROUND) * 24.0) as f32).to_variant());
         }
     }
 }
 
 impl Set {
     #[allow(clippy::too_many_arguments)]
-    fn update(&mut self, eye: &Spot, gaze: &Gaze, t: f64, power: f64, px: f64, high: f32, fine: f32) {
+    fn update(&mut self, eye: &Spot, gaze: &Gaze, t: Time, power: f64, px: f64, high: f32, fine: f32) {
         let s = &self.system;
         let from = s.sun.spot.minus(eye);
         let (away, r) = (from.length(), s.sun.metres());
@@ -165,7 +167,7 @@ impl Set {
         self.sun.set("real", ((r / unit) as f32).to_variant());
         self.sun.set("wide_px", ((unit / away / px) as f32).to_variant());
         self.sun.set("bright", (bright as f32).to_variant());
-        self.sun.set("time", ((t * 0.01) as f32 % 10_000.0).to_variant());
+        self.sun.set("time", ((t.swing(1e6) * 0.01) as f32).to_variant());
         // no fade with time for the light: the point goes at the same distance
         let part = 1.0 - smooth(0.05, 0.1, ly);
         self.sun.set("there", (part as f32).to_variant());
@@ -198,7 +200,7 @@ impl Set {
                 ball.set("dot_px", ((r / away / px) as f32 * fine).to_variant());
                 ball.set("there", (there as f32).to_variant());
                 ball.set("sun", turn(-at[k].normalize()).to_variant());
-                ball.set("time", (t as f32 % 1e6).to_variant());
+                ball.set("time", (t.swing(20_000.0) as f32).to_variant());
                 ball.set("turned", spin(b, t).to_variant());
                 ball.order(order);
             }
@@ -221,7 +223,7 @@ fn v(c: Vec3) -> Vector3 {
 }
 
 /// From the scene to the ground of a body
-fn spin(b: &Body, t: f64) -> Basis {
+fn spin(b: &Body, t: Time) -> Basis {
     let [x, y, z] = b.frame(t);
     Basis::from_rows(turn(x), turn(y), turn(z))
 }

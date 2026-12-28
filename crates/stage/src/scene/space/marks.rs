@@ -90,7 +90,7 @@ pub struct Marks {
 
 impl Marks {
     #[allow(clippy::too_many_arguments)]
-    pub fn choose(&mut self, atlas: &Atlas, stars: &Stars, system: Option<&System>, eye: &Spot, target: &Spot, gaze: &Gaze, t: f64, size: (f32, f32)) {
+    pub fn choose(&mut self, atlas: &Atlas, stars: &Stars, system: Option<&System>, eye: &Spot, target: &Spot, gaze: &Gaze, t: Time, size: (f32, f32)) {
         let n = &atlas.names;
         let g = &atlas.galaxy;
         let ly = gaze.far / LIGHT_YEAR;
@@ -230,7 +230,7 @@ impl Marks {
         self.all = out;
     }
 
-    fn from_eye(&self, t: &Thing, system: Option<&System>, eye: &Spot, time: f64) -> Option<DVec3> {
+    fn from_eye(&self, t: &Thing, system: Option<&System>, eye: &Spot, time: Time) -> Option<DVec3> {
         Some(match (&t.what, system) {
             (What::Spot(s), _) => s.minus(eye),
             (What::Star, Some(s)) => s.sun.spot.minus(eye),
@@ -239,7 +239,7 @@ impl Marks {
         })
     }
     /// `mouse`: pixels from the middle of the window
-    pub fn place(&self, system: Option<&System>, eye: &Spot, gaze: &Gaze, time: f64, high: f32, mouse: Option<DVec2>) -> Vec<Mark> {
+    pub fn place(&self, system: Option<&System>, eye: &Spot, gaze: &Gaze, time: Time, high: f32, mouse: Option<DVec2>) -> Vec<Mark> {
         let px = crate::camera::pixel(1.0, high) as f64;
         let way = mouse.map(|m| (gaze.right() * m.x - gaze.up() * m.y) * px - gaze.back()).map(DVec3::normalize);
         let marks = self.all.iter().filter_map(|t| {
@@ -268,7 +268,7 @@ impl Marks {
     }
     /// The named thing at a point of the window: from the eye, and the way to it. It is the one whose name grows most when
     /// the mouse is there (`place`): what a person sees is what a click takes.
-    pub fn under(&self, system: Option<&System>, eye: &Spot, gaze: &Gaze, time: f64, high: f32, at: DVec2) -> Option<(DVec3, Goal, Found)> {
+    pub fn under(&self, system: Option<&System>, eye: &Spot, gaze: &Gaze, time: Time, high: f32, at: DVec2) -> Option<(DVec3, Goal, Found)> {
         let px = crate::camera::pixel(1.0, high) as f64;
         let way = ((gaze.right() * at.x - gaze.up() * at.y) * px - gaze.back()).normalize();
         self.all.iter().filter_map(|t| {

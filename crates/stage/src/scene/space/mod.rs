@@ -18,6 +18,7 @@ use ballerinas_core::space::gas::{self, Gas};
 use ballerinas_core::space::suns::{Sun, BANDS};
 use ballerinas_core::space::system::{good_distance, star_view, System};
 use ballerinas_core::space::{Spot, LIGHT_YEAR};
+use ballerinas_core::time::Time;
 use glam::{DVec2, DVec3};
 use godot::classes::mesh::{ArrayType, PrimitiveType};
 use godot::classes::{ArrayMesh, Material, MeshInstance3D, Node3D, ShaderMaterial};
@@ -72,8 +73,10 @@ pub struct Space {
     system: Option<System>,
     anchor: Anchor,
     pub cam: Drift,
-    /// Seconds: the planets are where this time says
-    pub time: f64,
+    /// The planets are where this time says
+    pub time: Time,
+    /// The time is that of the clock of the computer
+    pub real: bool,
     /// Time goes faster than real, so that the planets move
     pub runs: bool,
     rate: f64,
@@ -89,11 +92,11 @@ impl Space {
     pub fn gas_cost(&self) -> f64 {
         self.glow.cost()
     }
-    pub fn new(parent: &mut Gd<Node3D>, atlas: &'static Atlas, voxels: bool) -> Result<Self, String> {
+    pub fn new(parent: &mut Gd<Node3D>, atlas: &'static Atlas) -> Result<Self, String> {
         let mut root = Node3D::new_alloc();
         parent.add_child(&root);
         let g = &atlas.galaxy;
-        let glow = glow::Glow::new(&mut root, g, voxels)?;
+        let glow = glow::Glow::new(&mut root, g)?;
         Ok(Space {
             stars: stars::Stars::new(&mut root, g, glow.picture())?,
             glow,
@@ -102,7 +105,8 @@ impl Space {
             system: None,
             anchor: Anchor::Point(Spot::CORE),
             cam: Drift::new(Gaze { yaw: 25.0, pitch: 35.0, far: 1.2e21, off: DVec3::ZERO }),
-            time: 0.0,
+            time: Time::now(),
+            real: true,
             runs: false,
             rate: 1.0,
             wait: 0.0,
@@ -275,7 +279,8 @@ impl Space {
         // one hour each second near a planet, days in the view of a system: slow enough to see, and never a jump
         let want = if self.runs { (self.cam.now.far / 1e8).powf(0.55).clamp(1.0, 4000.0) * 240.0 } else { 1.0 };
         self.rate *= (want / self.rate).powf(1.0 - (-2.0 * dt).exp());
-        self.time += dt * self.rate;
+        self.real &= !self.runs;
+        self.time = if self.real { Time::now() } else { self.time.plus(dt * self.rate) };
         self.wait -= dt;
         let look = self.wait <= 0.0;
         if look {
@@ -325,7 +330,7 @@ impl Space {
     pub fn pan(&mut self, by: DVec2) {
         self.cam.pan(by.x, by.y, self.high);
     }
-    /// The gas is the mean of enough frames for a picture
+    /// All gas is there and nothing changes: enough for a picture
     pub fn calm(&self) -> bool {
         self.glow.calm()
     }

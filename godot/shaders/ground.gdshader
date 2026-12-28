@@ -18,8 +18,8 @@ uniform float rock_slope = 0.7;
 uniform float layers = 0.0;
 uniform float layer_contrast = 0.0;
 uniform float scree = 0.0;
-// The corner of the tile, in metres, modulo 4096
-instance uniform vec2 tile_corner = vec2(0.0);
+// UV: the corner of the tile, in metres, modulo 4096. UV2: from this distance to that one, the tile goes to the
+// form of the coarser one (ground.rs: morph). Both are the same at all points of a tile.
 
 // ---- the biome: colours and amounts, 0 to 1
 uniform vec3 lush = vec3(0.10, 0.16, 0.06);       // grass where it is wet (the planet's `low`)
@@ -39,7 +39,6 @@ uniform int lake_count = 0;
 // CUSTOM0: height and normal (x, z) of the coarser tile. Near the distance where the tiles change, a tile has
 // exactly the form of the coarser one, so the change does not show.
 uniform vec3 eye = vec3(0.0);              // x, z of the eyes in the scene, and their height over the ground
-instance uniform vec2 morph = vec2(1e9, 2e9);
 // Far woods: past the last trees (2 km, crates/stage/src/scene/land/plants.rs) they are a colour on the ground.
 // CUSTOM0.w is how much of the place is woods.
 uniform bool woods_on = false;
@@ -51,6 +50,7 @@ varying float wood;
 varying vec2 scene_xz;
 
 void vertex() {
+	vec2 tile_corner = UV, morph = UV2;
 	vec2 flat_way = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz - eye.xy;
 	float k = clamp((length(vec3(flat_way, eye.z)) - morph.x) / (morph.y - morph.x), 0.0, 1.0);
 	VERTEX.y = mix(VERTEX.y, CUSTOM0.x, k);

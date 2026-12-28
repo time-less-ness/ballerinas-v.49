@@ -96,7 +96,8 @@ pub fn facts(s: &Space, fast: f64) -> String {
     let h = s.cam.height();
     let from = if s.body().is_some() { format!("{} over the ground", ladder::distance(h)) } else { format!("view from {}", ladder::distance(h)) };
     let time = if s.rate() > 1.5 { format!("\n1 second is {}", duration(s.rate())) } else { String::new() };
-    format!("L{}   {from}\nspeed {}{time}", ladder::level(h), ladder::speed(s.cam.pace(fast)))
+    let date = if s.real { String::new() } else { format!("\n{}", s.time.short()) };
+    format!("L{}   {from}\nspeed {}{time}{date}", ladder::level(h), ladder::speed(s.cam.pace(fast)))
 }
 
 fn duration(s: f64) -> String {

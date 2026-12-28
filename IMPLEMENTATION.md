@@ -29,10 +29,10 @@
 [4 Addresses](#4-frames-and-addresses) · [5 Placement](#5-placement-what-is-in-a-cell) ·
 [6 Items](#6-from-item-to-object) · [7 Sight](#7-what-the-camera-can-see) ·
 [8 Drawing](#8-drawing-27-orders-of-magnitude) · [9 Beauty](#9-beauty-boundaries) ·
-[10 Movement](#10-movement) · [11 Spectrum](#11-spectrum) · [12 Time](#12-time) ·
-[13 Controls](#13-controls-and-screen) · [14 Places](#14-places) · [15 Examples](#15-worked-examples) ·
-[16 Tech](#16-tech-and-size) · [17 Build plan](#17-build-plan) · [18 Decisions](#18-decisions) ·
-[19 Toward a game](#19-toward-a-game)
+[10 Movement](#10-movement) · [12 Time](#12-time) ·
+[13 Controls](#13-controls-and-screen) · [14 Places](#14-places) ·
+[16 Tech](#16-tech-and-size) · [17 Build plan](#17-build-plan) ·
+[18 Toward a game](#18-toward-a-game)
 
 ## Design Rules
 
@@ -517,8 +517,7 @@ stars come out over a few seconds, the brightest first. The values are first val
   with a thin bright ring of air, and the stars are round it.
 - **The horizon.** A person on Venutia sees 5 km of flat ground, but 126 km from a hill of 1 km. Cells
   below the horizon are not read.
-- **Air and dust** make each reach shorter. In a dark cloud you see almost no stars. An infrared
-  spectrum (section 11) gives them back.
+- **Air and dust** make each reach shorter. In a dark cloud you see almost no stars.
 
 ### Always drawn
 
@@ -570,7 +569,7 @@ is smaller than one pixel, so you do not see it arrive.
 | Volumes | 5 ms | at half size (400 lines); a slow graphics card gets fewer lines, down to 220, and the 28 clouds that show most |
 | Surface | 3 ms | about 1 million triangles |
 | Bodies | 3 ms | 20 000 copies of 300 meshes |
-| Sky, light, spectrum, exposure | 2 ms | |
+| Sky, light, exposure | 2 ms | |
 | New cells | 2 ms | the rest runs on other threads and arrives later |
 | Spare | 1.6 ms | |
 
@@ -747,7 +746,7 @@ it.
 |---|---|---|
 | 0 | Calm | the sky as from a ship that stands still at this place. Stars have normal colours and stream past, as in films |
 | **0.5** | **Standard** | nearly all the sky is in the front half of the view, a little blue ahead, red and dark behind |
-| 1 | True | the true directions and brightness. The spectrum follows the speed, so the light stays visible |
+| 1 | True | the true directions and brightness. The colours follow the speed, so the light stays visible |
 
 ```
 angle:       θ_show = (1 − r) · θ + r · θ'
@@ -755,55 +754,35 @@ colour:      D_show = (D / γ)^r = (1 + β cos θ)^r
 brightness:  multiply by D_show^4, then the automatic exposure
 ```
 
-Division by γ is the step that keeps the light visible: it moves the red, green and blue points of the
-spectrum (section 11) with the speed. What stays is the difference between front and back. Turn this
-off in the spectrum dialogue, and at r = 1 you get the raw view: move the points by hand to see at all.
+Division by γ is the step that keeps the light visible: the colours that you see move with the speed. What stays is
+the difference between front and back.
 
 The slider changes only the picture, never the trip or the clocks. The stars and the sky get this
 effect. Near objects bend also, but we do not simulate that: a ship at this speed is never near things
 for long.
 
-## 11. Spectrum
+## 11. Section Removed
 
-Much of space is interesting only in light that people cannot see. So the program does not keep red,
-green and blue. Each source gives its light as a **simple spectrum**, and the view turns it into
-colour at the last step.
-
-A source is the sum of three parts:
-
-| Part | Inputs | Examples |
-|---|---|---|
-| Heat | temperature, amount | stars, lava, warm dust, animals |
-| Lines | up to 4 wavelengths, amounts | red hydrogen 656 nm, green oxygen 501 nm, neon |
-| Power law | slope, amount | jets, pulsar winds, X-ray sources |
-
-The **S**pectrum dialogue has a bar from radio (1 m) to gamma rays (1 pm) on a log scale, with five
-handles: the low end, the high end, and the points for red, green and blue. The GPU computes the
-light at the three points, so a change is immediate and nothing is generated again.
-
-| Preset | Red, green, blue points | Good for |
-|---|---|---|
-| Eye | 610, 550, 465 nm | everything normal |
-| Warm dust | 160, 70, 24 µm | clouds where stars form |
-| Through the dust | 2.2, 1.6, 1.2 µm | the galaxy core |
-| Heat | 12, 10, 8 µm | animals at night, volcanoes |
-| Ultraviolet | 300, 220, 150 nm | hot stars, auroras, flower marks |
-| X-ray | 4, 1, 0.3 nm | black holes, neutron stars |
-| Hydrogen radio | 21 cm, three speeds | how the arms turn |
-
-Surfaces that reflect light have a colour curve with 8 values, from 100 nm to 20 µm. Flowers can thus
-have marks that only an ultraviolet view shows.
-
-TODO: Is this implemented? Can we add a Pie Menu setup for changing the viewing spectrum? Would we
-see certain objects that are there now but invisible? I suspect this is too difficult to actually do
-at this point in time, but am willing to hear thoughts.
+This was the spectrum: to see in infrared, X-rays and other light. It was never built. The number stays free, so that
+the other sections keep theirs.
 
 ## 12. Time
 
 Come back in six months, and the planets have moved, some houses are new, and the forest is a little
 different. This is possible, and it costs almost nothing.
 
-TODO: Really? How? Fill this out. I need technical details in this section.
+It costs almost nothing because the program never runs the time between two dates. Each thing that moves is a formula
+with the date in it, and the program puts the new date in:
+
+- **A planet.** `turns = date / period + phase`. The part after the point gives the place on the orbit, with 5 rounds
+  of Newton for Kepler's equation (`Orbit::at` in `crates/core/src/space/system.rs`). The period and the phase come
+  from the seed. A day is the same with no ellipse (`Body::frame`).
+- **The weather.** The hash of `floor(date / T)` gives a random value for this step and the next one, with a smooth
+  line between them (`crates/core/src/weather.rs`).
+- **A house or a tree** (not built yet). The hash of (place, number of the life) says what stands there, and the date
+  says which life it is and how old. After six months most places still have the same life.
+
+So six months cost two hashes and a sine for each thing, and 25 000 years cost the same.
 
 ### 12.1 Time is an input, never a seed
 
@@ -812,25 +791,43 @@ seed gives the *thing*, and time only moves it. No step reads the state of an
 earlier step. **To draw the year 5000 costs the same as to draw today**,
 because nothing between them is computed.
 
-`t` is the galaxy time in milliseconds, a 64-bit whole number. t = 0 is 1
-January 2026, 00:00 UTC.  The normal clock is the real clock. Thus the galaxy
-lives on while the program is closed.
+`t` counts seconds from 1 January 2026, 00:00 UTC (`crates/core/src/time.rs`). It is a whole number **with a sign**, 64 bits,
+and the part of a second beside it. Before 2026 it is negative:
 
-TODO: Is t unsigned? Can we represent 25k years ago?
+| Date | `t` |
+|---|---|
+| 25 000 years ago | −789 billion |
+| 1 January 2026 | 0 |
+| The Big Bang | −4.4 × 10¹⁷ |
+| The first and the last date | ± 9.2 × 10¹⁸: 292 billion years each way, 20 times the age of the universe |
+
+It is as exact at each of these dates as today: a planet moves softly at all of them.
+
+**In space** the clock is that of your computer, so the galaxy lives on while the program is closed. Space lets time
+run fast. After that, or in a saved view, the date shows in the corner; **V**, **Now** goes back to today. `--date` opens a view
+at any date. Years before 0 have a minus, and the year −22974 is 25 000 years before 2026:
+
+```
+make explore ARGS="--mode=space --world=3 --at=star --date=-22974-06-01"
+```
+
+Limits of today: only planets, moons and the gas at the black hole move. Stars and clouds stand still, planets do not get
+older and stars do not die. On a land the clock starts at 0 with the program, and the hour is the one that you choose.
 
 ### 12.2 Four ways to change
 
-| Way | For | How |
-|---|---|---|
-| **Exact** | orbits, days, tides, pulsars, herd paths | a function of t; go to any date at once |
-| **Slow** | dunes, rivers, storms on giants, size and lights of a city | two random values and a smooth line between them; new values each T years |
-| **Life** | trees, animals, houses, nests | each place has a series of lives; the seed is (place, number of the life) |
-| **Events** | lightning, eruptions, supernovas | the start time comes from the hash of `floor(t / period)` |
+| Way | For | How | Built |
+|---|---|---|---|
+| **Exact** | orbits, days, tides, pulsars, herd paths | a function of t; go to any date at once | orbits, days |
+| **Slow** | dunes, rivers, storms on giants, size and lights of a city | two random values and a smooth line between them; new values each T years | weather, with T in minutes |
+| **Life** | trees, animals, houses, nests | each place has a series of lives; the seed is (place, number of the life) | no |
+| **Events** | lightning, eruptions, supernovas | the start time comes from the hash of `floor(t / period)` | lightning |
 
 `FORMULAS.md` ("Inputs that change with time") gives the two formulas and T for each kind of thing.
 
-**A city as an example.** Each plot has a life time between 5 and 200 years, and its own start. So the
-city never jumps; it changes house by house. Measured on 20 000 plots:
+**A city as an example** (cities are not built yet). Each plot has a life time between 5 and 200 years, and its own start. So the
+city never jumps; it changes house by house. Measured on 20 000 plots with
+`devtools/stability.py`:
 
 | You come back after | Houses that are new |
 |---|---|
@@ -841,58 +838,15 @@ city never jumps; it changes house by house. Measured on 20 000 plots:
 The streets and the harbour change more slowly than the houses. So you know the place again, but it
 is not the same.
 
-**Speed.** Meshes stay in the cache with the number of their life and a coarse age (16 steps). If
+**Speed** (not built yet). Meshes stay in the cache with the number of their life and a coarse age (16 steps). If
 nothing passed a step, nothing is built again. At normal speed almost no mesh changes.
 
-**Near you, things are live.** A herd follows its path as a function of t. When you are close, a live
-simulation takes over, from that state. When you go away, it is dropped.
+**Near you, things are live.** Herds and flocks are a simulation that starts when you come and is dropped when you go away.
+Their path as a function of t is not built yet.
 
-**The clock** can stop, run normally, run back, or run up to 10⁹ times faster (30 years per second).
+### 12.3 Builders: lights and ruins
 
-TODO: Need to make some screenshots of a city from 20-30km above at 4 times from 20yr ago to 20yr from
-now and see how it changes. Do again at the borders of the city, closer up, to see how that looks.
-
-### 12.3 Marks: Then, Now, Follow
-
-A mark (section 14) holds the address **and** the time. When you open it, you choose:
-
-| Key | Name | You get |
-|---|---|---|
-| T | **Then** | the exact view that you marked: same light, same clouds, same birds |
-| N | **Now** | the same place today. The camera has the same position relative to the thing |
-| F | **Follow** | you start at Then and the time runs to Now, with the camera tied to the thing |
-
-**Follow** is your idea, and it is worth a key of its own. In 20 seconds, six months pass: the planet
-runs round its star, seasons go over the land, dunes walk, a tower grows. Then the clock becomes slow
-and stops at Now. Details:
-
-- **Time curve:** start slowly, then fast, then slowly again:
-  `t(x) = then + (now − then) · ss(0, 1, x)`, x from 0 to 1 in 20 seconds. Hold a key to go
-  slower. Drag to move through time by hand.
-- **What the camera is tied to:** the frame of the mark. For a city it is the ground, for a planet it
-  is the orbit frame. Alt + F ties it one frame higher, to see the planet run instead of the city grow.
-- **No flicker.** In fast time, days would flash many times each second. That is ugly, and it is
-  dangerous for some people. When a day is shorter than 2 seconds, the light goes softly to the mean
-  light of the day. Clouds and waves go to their mean also.
-- **If the thing is gone:** an animal dies, a house falls. The mark then goes to the next thing above
-  it: from the gull to its flock, from the house to its street. The card says what happened: "This
-  gull died 3 months ago. This is its flock."
-
-TODO: How to trigger this code? Is there code? If there is no code, remove this section.
-
-### 12.4 Limits
-
-- **Arms and clouds** change so slowly that Then and Now look the same. In the time of a supernova
-  shell (100 to 10 000 years) you can see growth. Run the clock fast to see it.
-- **Before and after.** Some 10 000 years each way are good everywhere. Further away, seeds still
-  work, but planets do not get older and stars do not die. For journeys of 100 000 years this is
-  accepted: only ruins and life change.
-- **Weather** at a given t is always the same weather. So a marked sunset stays a marked sunset.
-
-TODO: Is there code to see this? How do I run a simulation of the galaxy from 100-10k years?
-If there is, let's add it as Pie Submenu. If not, remove this section.
-
-### 12.5 Builders: lights and ruins
+Not built yet.
 
 Thinking life is rare at any one moment, but the galaxy is old. So:
 
@@ -924,7 +878,7 @@ can add one without a change to the galaxy.
 | B | go back to the last place |
 | T | tour |
 | I | annotate (13.3) |
-| K | snapshot (section 14) |
+| K | save a picture in `out/` |
 | `/` or `?` | help |
 | N, P, V | pie menus (13.2) |
 
@@ -943,16 +897,14 @@ N/avigation
 
 P/lace
   C/oordinates of this view (copies the address)
-  N/ame this view (snapshot)
   O/bject names on or off
   G/o to an address (paste)
-  S/aved places         then: T/hen  N/ow  F/ollow (section 12.3)
+  I/nterest catalogue   A/dd this view, V/iew the list (section 14)
   R/andom good place at this LOD
 
 V/iew
   B/rightness           A/uto  H/igh  M/edium  L/ow
   C/ontrast             H/igh  M/edium  L/ow
-  S/pectrum             (opens the dialogue)
   F/ield of view        W/ide  N/ormal  T/ele
   R/elativity           slider: 0 calm sky ... 1 true sky, normally 0.5 (section 10.3)
   H/ide everything
@@ -1016,7 +968,8 @@ at 4 km over the ground you go up through the clouds, and at 45 km over a planet
 - **The place** is always in the lower left corner: the region, how far it is from the core and from the disc, and how many
   stars are there. **I** opens the card of the thing you selected: the last name that you clicked, or the star or planet that
   the view came to. The card stays open while you fly.
-- **Space** lets time run fast, so the planets move. Real time is too slow to see.
+- **Space** lets time run fast, so the planets move. Real time is too slow to see. **V**, **Now** goes back to today
+  (section 12.1).
 
 **Gas is faint.** From a planet or a star system a cloud is only a haze. It becomes clear when the view is as wide as
 the cloud, as in a photograph that waits for the light. It also sinks away with distance: half of it shows from 7
@@ -1044,22 +997,19 @@ ray meets the surface, not at the end of a step, and one step ends where the ray
 nearer to the eye than 0.22 radii of its cloud, or 0.6 of the view, fades, so you never see it cut open. Jets and threads are
 soft lines and do not fade: the jet of the black hole is as bright from near as from far (`godot/shaders/space_glow.gdshader`).
 
-**Gas does not boil.** The detail of the gas is much smaller than a step of a ray. So each frame reads other places on the
-rays, and the picture is the mean of many frames: about 10 when the eye moves, 64 when it is still (1 second). The old
-picture moves with the gas: each pixel knows how far away its light is. Where gas at different distances moves apart, the old
-picture counts less, or it smears. So a cloud that goes by fast is rough, and one that you look at gets all its detail, for the
-same time in each frame (`crates/stage/src/scene/space/glow.rs`).
+**Gas does not boil.** What is there and what we see are two things. Each nebula, shell, sheet and bundle of threads is made
+once as 64 x 64 x 64 voxels, on the graphics card, one cloud in a frame, and then it comes out of nothing slowly. A nebula is
+its smooth shape. A shell or a sheet is the way to its skin, because the skin can be thinner than a voxel. Jets, tails, discs,
+the ring at the core and the thin threads are exact forms with no voxels.
 
-**Gas from voxels (a prototype, `--gas=voxels`).** What is there and what we see are two things. Each nebula, shell, sheet and
-bundle of threads is made once as 64 x 64 x 64 voxels, on the graphics card, one cloud in a frame: a nebula as its smooth shape, a shell or a
-sheet as the way to its skin, because the skin can be thinner than a voxel. A ray takes short steps at the surface and long
-steps elsewhere. Fine detail comes from the seed at the surface; it gets fuzzier in deep gas and behind other gas, and what
-is smaller than two steps is not drawn. So one frame is enough, and there is no mean of many frames. A jet
-is made of exact forms and has no voxels: its fine detail is read where a ray goes through its skin. The thin
-threads are exact too, and are read only near them. Tails, discs and
-the ring at the core are exact too. The pattern of a disc is read where the ray crosses it, for all steps. A sheet takes long steps where it gives so little light that you can hardly see it. Each cloud is drawn
-by itself, in a rectangle of one texture that is cut to the screen, and then all are laid together. A graphics card has many
-cores, but the clouds of one pixel wait for each other; clouds side by side do not.
+A ray takes short steps at a surface and long steps elsewhere, also where the gas gives so little light that you can hardly
+see it. The light of a thin thing is counted between the two ends of a step, so it is never lost. Fine detail comes from the
+seed, and is read where the ray meets the surface. It gets fuzzier in deep gas and behind other gas, and what is smaller than
+two steps is not drawn. So each frame is complete: there is no mean of many frames, and no trail behind a thing that moves.
+
+Each cloud is drawn by itself, in a rectangle of one texture that is cut to the screen, and then all are laid together. A
+graphics card has many cores, but the clouds of one pixel wait for each other; clouds side by side do not
+(`crates/stage/src/scene/space/glow.rs`).
 
 **Nothing appears in one frame.** A new mesh shares the pixels with the old one while they change, far plants come out
 of nothing slowly, and the ground moves from its coarse form to its fine form. This is a rule for all that we add
@@ -1072,9 +1022,6 @@ very ragged. The noise has octaves of 2 to 30 pixels, so an edge is equally ragg
 pushes its edge out, not only in. The same pass mends a pixel that is not a number (NaN or infinite), so that the glow
 cannot spread it into a flash. `--rough=0` turns the offset off (`crates/stage/src/render/rough.rs`).
 
-TODO: Show screenshots of previous. I think we ran out of token budget mid-way through implementing it, and we don't
-have the roughness thing in code.
-
 **Trees of few faces.** Leaves are clumps: lumpy balls of 20 to 320 faces round the last forks. A clump stands for all
 twigs past it. When a part of a tree is small on the screen, a few larger lumps take the place of its clumps, so a far
 tree keeps its full crown: a trunk and one to three lumps, 20 to 120 triangles. A fir far away is one cone. Woods go
@@ -1083,16 +1030,14 @@ clearings (`plants::woods`), so the trees have no edge. Where a plant goes into 
 light of the ground over a ragged line, and a branch has a collar where it grows from its parent: two things that
 touch have no hard line between them (`touch` in `godot/shaders/skin.gdshader`).
 
-TODO: Show screenshots of previous. I think we ran out of token budget mid-way through implementing it, and we don't
-have the roughness thing in code.
-
-**Living World Explorer** (in the menu of `~`): Next, Previous and Random. World number k of a run is a fixed random
+**Living World Explorer** (in the menu of `~`): Next, Random, Closest and Previous. World number k of a run is a fixed random
 point in the disc (from the seed of the run and k), and then the first star along a line from it that has a planet with
 life (`Place::random`, `Galaxy::near`). So each number is always the same world, and no list is kept. Previous is B:
 the view before, as for all views.
 
-TODO: Create a Living World Explorer option "Closest" that is "find closest living world to camera centre." Optionally
-whichever thing is currently selected that would appear in the `I` menu.
+**Closest** goes to the living world nearest to the thing that you selected (the one on the card of `I`), or to the middle of
+the view if nothing is selected. If you are at a living world, it takes the next nearest one. It looks in shells of
+cells round that point, out to 420 ly (`Galaxy::closest`).
 
 N, P and V open the pie menus. **Explore fauna** and **Explore flora** are in N: the next kind, a name, a random one,
 another individual, another world. That menu stays open, so N, F and then N, N, N goes from animal to animal (N, E for plants). They have no other keys. C copies the command that opens the same view again, so
@@ -1102,46 +1047,38 @@ Tests and pictures of forms need no window: `make selftest` (two robots, some se
 
 ## 14. Places
 
-Press **K**. The program suggests a name (section 14.2), you change it or press Enter, and it is
-saved. A place is an address, a camera direction, a LOD and a time.
-
-TODO: This is the Interesting Things catalogue. I don't want a keyboard shortcut for that yet. Remove. Accessible
-via Pie Menu.
+The **Interest catalogue** keeps the views that you like. It has no key: open the menu of `~`, then **Interest catalogue**. *Add to
+catalogue* saves this view with words of yours. *View catalogue* opens the list at the left, where you can search, sort,
+delete, and click a line to fly there.
 
 ### 14.1 The file
 
-One text file, `places.txt`, sorted by LOD. You can read it, edit it and send a line to a friend.
-Each line works alone.
+The file is `~/.config/pv-ballerinas/catalogue.json` (`crates/explorer/src/catalogue.rs`). You can edit it, and send an
+entry to a friend:
 
 ```
-# <name> | <address> | look <yaw> <pitch> <roll> | L<camera LOD> | t <seconds> | <spectrum, if not Eye>
-
-[Galactic L0-L4]
-Pink Curtain     | 830007985/5216.6893.5021 | look 118.2 -6.0 0.0 | L4.4 | t 31190400 | Warm dust
-
-[Stellar L5-L10]
-Old Lantern      | 830007985/5210.6886.5001#5 | look 12.0 3.5 0.0 | L8.1 | t 31190460
-
-[Planetary L11-L16]
-Venutia          | 830007985/5210.6886.5001#5/b5 | look 201.7 14.0 -8.0 | L14.3 | t 31190460
-
-[Land L17-L21]
-Snake on Ridge   | 830007985/5210.6886.5001#5/b5/52210736.48190025.57365272 | look 77.0 -12.5 0.0 | L21.0 | t 31195804
-
-[Small L22-L27]
+{
+  "title": "Berhatome",
+  "description": "blue arc, best from below",
+  "view": "make explore ARGS=\"--mode=space --at=-639.9,191.2,31.1 --from=298ly --look=181,55.5 --date=2026-12-28T15:04:05.000Z\"",
+  "added": 1798470245,
+  "version": 1
+}
 ```
 
-`t` is the galaxy time in seconds (section 12.1). It is a part of each mark, always. Then, Now and
-Follow all need it.
+`view` is the line that **C** copies (`View::line`). It is all that the view needs: the target, the distance, the direction, and
+in space the date. On a land it has the place where you stand (`--walk`, `--look`, `--eyes`), the clock of the land (`--time`), the
+time of the day and the weather, if you chose one. So the planets are where they were when you saved it. Lines from before there were dates have
+`--time`, in seconds from the start of 2026, and still open.
 
-The camera position is the address itself. Add digits to make it more exact. A line of about 120
-characters is sufficient for any point in the galaxy.
+**Generator version.** If a formula or the data changes, a saved view can show another thing. The rules of section 3.3 keep nearly
+all places as they were. For the rest there is a number, `GENERATOR` in `crates/core/src/lib.rs`:
 
-**Generator version.** If a formula changes, places can change. The first line of the file is
-`version 1`. The rules of section 3.3 keep nearly all places as they were. If a change is
-necessary, the version goes up and the program tells you.
-
-TODO: How is this implemented? Quick note of where the f() is.
+- Each entry keeps the number that it was saved with. No number means 1.
+- If it is not the number of today, the program tells you when you open the view (`open_entry` in `crates/explorer/src/app.rs`). It
+  opens all the same.
+- The test `places_stay` (`crates/core/src/galaxy.rs`) makes one hash of the stars, planets and clouds round three points. When it
+  fails and you wanted the change, make `GENERATOR` larger.
 
 ### 14.2 Names
 
@@ -1341,7 +1278,7 @@ used again.
 |---|---|---|
 | Seeds, addresses, placement, context | Rust | 128-bit numbers, the same result everywhere, tests without Godot |
 | Meshes of bodies | Rust, many threads | many small loops |
-| Volumes, surfaces, spectrum | Godot shaders | GPU |
+| Volumes, surfaces | Godot shaders | GPU |
 | Camera, menus, places | Rust or GDScript | small |
 
 Rejected: *Godot built with 64-bit positions*. It reaches the scale of a solar system, not of a
@@ -1375,13 +1312,13 @@ Each step ends with something you can look at, and a test.
 | 3 | The table reader: catalogue, formulas, languages (begun: names are done; inputs of items are done for three formulas); the old presets as numbers | Rust gives the same numbers as `devtools/walk.py` |
 | 4 | **Empty zoom:** a coloured cube at each LOD, L0 to L27 | you can zoom from 100 000 ly to 1 µm with no jump and no shake |
 | 5 | `GALAXY`, `CLUSTER`, `STAR`, the sky | the galaxy looks good; you can go to any star |
-| 6 | `NEBULA`, spectrum, interest score | 1000 random views: less than 30 % are dull |
+| 6 | `NEBULA`, interest score | 1000 random views: less than 30 % are dull |
 | 7 | `SYSTEM`, `PLANET`, `GASGIANT`, `DISC` | Venutia is there, and is the same after a restart |
-| 8 | Places, names, Then / Now / Follow, annotate, help, pie menus | send a line of `places.txt` to a second computer: same view; Follow has no flicker |
+| 8 | Places, names, annotate, help, pie menus | send an entry of the catalogue to a second computer: same view |
 | 9 | `TERRAIN`, `CLIMATE`, `CLOUD`, `COAST`, `RIVER` | walk on Venutia; land from space with no loading screen |
 | 10 | `TREE`, `GRASS`, `FLOWER`, `FOREST` | a forest at 60 frames per second |
 | 11 | `WALKER`, `FLYER`, `HERD`, `COAT`, strangeness | gazelles walk; feet do not slide; a gull with five wings can fly |
-| 12 | `CITY`, `BUILDING`, `SHIP` | lights of a city from orbit are the same streets on the ground; Follow shows it change |
+| 12 | `CITY`, `BUILDING`, `SHIP` | lights of a city from orbit are the same streets on the ground. **Not built yet.** Then make pictures of a city from 20 to 30 km at 4 dates, from 20 years ago to in 20 years, and again from near at its edge, to see how it changes (section 12.2) |
 | 13 | L22 to L27: `ARTHROPOD`, `TEXTURE`, `CELL`, `DIATOM` | dive from a gull to a mite on its feather |
 | 14 | Torch ship, relativity slider, sound | fly from the Sun-like star to its neighbour in 5 to 10 minutes; the sky is clear at slider 0, 0.5 and 1 |
 | 15 | The other formulas and their recipes | each group of the catalogue was looked at once |
@@ -1408,17 +1345,15 @@ is fun.
 ## 18. Toward a game
 
 The explorer comes first. But some rules of this design are already game rules, and they cost nothing
-now. The first five fit the explorer also, so build them there.
+now. The first four fit the explorer also, so build them there.
 
 | Idea | It uses | In play |
 |---|---|---|
 | **Old light** | time as an input (12) | You see a thing 500 ly away as it was 500 years ago: draw it at `t − distance / c`. You see a city of lights, fly there, and find a ruin |
 | **The price of a journey** | the spinner ship (10.2) | 10 minutes for you are 1000 years for the others. Each long trip is a choice: what you leave will be gone |
 | **The naturalist's book** | annotate (13.3), strangeness (6.2) | You fill a book by watching. Rare steps give more. The best page is a cloud that was an animal |
-| **Eyes as tools** | spectrum (11) | A buried city shows only in heat. A flower path shows only in ultraviolet. You find new sensors in ruins |
 | **Marks as trade** | places (14) | One line of text is a treasure map. Players send them to each other with no server |
-| **Follow as a detective** | Then / Now / Follow (12.3) | Run the time of a ruin back. See the day when the lights went out |
-| **Hearths** | the list (12.5) | 30 to 50 peoples, far apart. A message between them needs centuries, and you are the only one who travels |
+| **Hearths** | the list (12.3) | 30 to 50 peoples, far apart. A message between them needs centuries, and you are the only one who travels |
 | **Fuel and heat** | scale drive (10.1) | Brake at giants and stars to fill the tanks. A black hole gives a free push |
 | **Traces** | the list of differences | A fire, a cairn or a name that you leave stays there. After 1000 years it is a ruin also |
 

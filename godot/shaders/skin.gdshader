@@ -307,17 +307,18 @@ void vertex() {
 	if (sway > 0.0) {
 		// the plant bends with the wind of the land and swings in its gusts (land_wind)
 		vec3 base = MODEL_MATRIX[3].xyz;
-		float speed = length(land_wind.xy);
-		vec2 f = speed > 0.01 ? land_wind.xy / speed : vec2(1.0, 0.0);
+		vec2 wind = wind_at(base.xz);
+		float speed = length(wind);
+		vec2 f = speed > 0.01 ? wind / speed : land_way.xy;
 		vec3 way = transpose(mat3(MODEL_MATRIX)) * vec3(f.x, 0.0, f.y);
 		way = normalize(vec3(way.x, 0.0, way.z) + vec3(1e-5, 0.0, 0.0));
-		float t = land_wind.w, phase = base.x * 0.13 + base.z * 0.17;
-		// a gust goes over the land with the wind
-		float gust = 0.5 + 0.5 * sin(0.7 * t - dot(base.xz, f) * 0.04 + 1.3 * sin(0.23 * t + phase * 0.1));
-		float push = speed * (0.06 + 0.012 * speed) * (1.0 + land_wind.z * gust);
-		float swing = (0.25 + 0.06 * speed) * (sin(t * (1.1 + 0.05 * speed) + phase) + 0.4 * sin(2.7 * t + VERTEX.z * 5.0 + phase));
+		// each plant swings at its own beat. The beat must not follow the wind: then all would race when it changes.
+		vec2 land = base.xz + land_gone.zw;
+		float t = land_wind.w, phase = land.x * 0.13 + land.y * 0.17;
+		float push = speed * (0.08 + 0.014 * speed);
+		float swing = (0.08 + 0.06 * speed) * (sin(t * wind_beat(1.1 + 0.4 * fract(phase * 1.7)) + phase) + 0.4 * sin(t * wind_beat(2.7) + VERTEX.z * 5.0 + phase));
 		float k = 6.0 * sway * VERTEX.y * VERTEX.y;
-		VERTEX += k * (way * (push + swing) + vec3(-way.z, 0.0, way.x) * 0.35 * swing * sin(1.3 * t + 1.0 + VERTEX.x * 5.0));
+		VERTEX += k * (way * (push + swing) + vec3(-way.z, 0.0, way.x) * 0.35 * swing * sin(t * wind_beat(1.3) + 1.0 + VERTEX.x * 5.0));
 	}
 	plant = vec2(VERTEX.y * length(MODEL_MATRIX[1].xyz), dot(normalize(NORMAL.xz + 1e-6), normalize(VERTEX.xz + 1e-6)));
 }

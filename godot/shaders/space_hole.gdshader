@@ -5,7 +5,9 @@ render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, blen
 #include "noise.gdshaderinc"
 #include "space_ball.gdshaderinc"
 uniform float there = 1.0;
+// 0 to ROUND, and then 0 again
 uniform float time = 0.0;
+const float ROUND = 24.0;
 uniform vec3 pole = vec3(0.0, 1.0, 0.0);
 const float INNER = 2.6;
 const float OUTER = 11.0;
@@ -39,8 +41,16 @@ void fragment() {
 			vec3 c = mix(p, q, a / (a - b));
 			float k = length(c);
 			if (k > INNER && k < OUTER) {
-				float turn = atan(dot(c, other), dot(c, side)) + time * 1.6 / pow(k, 1.5);
-				float streak = 0.55 + 0.9 * fbm(vec3(k * 3.2, cos(turn) * 2.2, sin(turn) * 2.2), 5, 5u, px * length(at + c) * 3.0);
+				// The inner gas goes round faster, so it winds a pattern up without end. Two patterns take turns: each
+				// starts again when it does not show.
+				float turn = atan(dot(c, other), dot(c, side)), fast = ROUND * 1.6 / pow(k, 1.5);
+				vec2 part = fract(time / ROUND + vec2(0.0, 0.5)), shows = 1.0 - abs(2.0 * part - 1.0);
+				float gas = 0.0;
+				for (int j = 0; j < 2; j++) {
+					float w = turn + (part[j] - 0.5) * fast;
+					gas += shows[j] * fbm(vec3(k * 3.2 + 40.0 * float(j), cos(w) * 2.2, sin(w) * 2.2), 5, 5u, px * length(at + c) * 3.0);
+				}
+				float streak = 0.55 + 0.9 * gas / length(shows);
 				float heat = pow(INNER / k, 1.6) * smoothstep(INNER, INNER + 0.5, k) * smoothstep(OUTER, OUTER * 0.5, k);
 				// the side that comes to you is brighter
 				float move = dot(normalize(cross(pole, c)), normalize(v)) / sqrt(k);

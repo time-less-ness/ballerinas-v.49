@@ -27,6 +27,12 @@ impl Walk {
     pub fn new(at: DVec2, floor: f32) -> Self {
         Walk { at, yaw: 0.0, pitch: -4.0, height: PERSON, height_goal: PERSON, speed: Vec2::ZERO, floor }
     }
+    /// To a place at once: `eyes` metres over `floor`
+    pub fn stand(&mut self, at: DVec2, eyes: f32, floor: f32) {
+        (self.at, self.floor, self.speed) = (at, floor, Vec2::ZERO);
+        self.set_height(eyes);
+        self.height = self.height_goal;
+    }
     pub fn turn(&mut self, x: f32, y: f32) {
         self.yaw += x * TURN;
         self.pitch = (self.pitch - y * TURN).clamp(-89.0, 89.0);

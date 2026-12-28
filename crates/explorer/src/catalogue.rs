@@ -12,6 +12,8 @@ pub struct Entry {
     pub view: String,
     /// Seconds since 1970
     pub added: u64,
+    /// `ballerinas_core::GENERATOR` when it was saved
+    pub version: u32,
 }
 
 #[derive(Default)]
@@ -47,12 +49,12 @@ fn read(t: &str) -> Vec<Entry> {
     all.iter().filter_map(|v| {
         let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_string();
         let view = s("view");
-        (!view.is_empty()).then(|| Entry { title: s("title"), description: s("description"), view, added: v.get("added").and_then(Value::as_u64).unwrap_or(0) })
+        (!view.is_empty()).then(|| Entry { title: s("title"), description: s("description"), view, added: v.get("added").and_then(Value::as_u64).unwrap_or(0), version: v.get("version").and_then(Value::as_u64).unwrap_or(1) as u32 })
     }).collect()
 }
 
 fn write(all: &[Entry]) -> String {
-    let v: Vec<Value> = all.iter().map(|e| json!({ "title": e.title, "description": e.description, "view": e.view, "added": e.added })).collect();
+    let v: Vec<Value> = all.iter().map(|e| json!({ "title": e.title, "description": e.description, "view": e.view, "added": e.added, "version": e.version })).collect();
     serde_json::to_string_pretty(&v).unwrap_or_default() + "\n"
 }
 
@@ -63,8 +65,8 @@ mod tests {
     #[test]
     fn reads_what_it_writes_and_finds_by_words() {
         let all = vec![
-            Entry { title: "Coluso".into(), description: "pink comb, from below".into(), view: "make explore ARGS=\"--mode=space --at=core\"".into(), added: 5 },
-            Entry { title: "Sinelia".into(), description: String::new(), view: "make explore ARGS=\"--mode=space --select='Sinelia'\"".into(), added: 9 },
+            Entry { title: "Coluso".into(), description: "pink comb, from below".into(), view: "make explore ARGS=\"--mode=space --at=core\"".into(), added: 5, version: 1 },
+            Entry { title: "Sinelia".into(), description: String::new(), view: "make explore ARGS=\"--mode=space --select='Sinelia'\"".into(), added: 9, version: 2 },
         ];
         let c = Catalogue { all: read(&write(&all)) };
         assert_eq!(c.all, all);
@@ -73,5 +75,6 @@ mod tests {
         assert_eq!(c.find("space"), [1, 0]);
         assert!(c.find("nothing").is_empty());
         assert!(read("not json").is_empty());
+        assert_eq!(read(r#"[{"view": "x"}]"#)[0].version, 1, "from before there were versions");
     }
 }

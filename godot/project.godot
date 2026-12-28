@@ -30,6 +30,18 @@ land_wind={
 "type": "vec4",
 "value": Vector4(3, 1, 0.3, 0)
 }
+land_roll={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+land_way={
+"type": "vec4",
+"value": Vector4(0.8, 0.6, 0, 1.7)
+}
+land_gone={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
 land_weather={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

@@ -34,7 +34,7 @@ The items are in `data/ObjectCatalogue/`, one file for each LOD. Each file has g
 | *cold*, *mild*, *hot* | below 0 °C, 0 to 40 °C, above 40 °C |
 | *dry*, *wet* | little or much liquid in the ground |
 | *life N* | the level is N or more |
-| *tech N* | builders reached level N here, once. Nearly always they are gone: the item is a ruin, or machines keep it going (README section 12.5) |
+| *tech N* | builders reached level N here, once. Nearly always they are gone: the item is a ruin, or machines keep it going (IMPLEMENTATION section 12.3) |
 | *ruin* | only as a ruin |
 | *hearth* | only at a hearth: one of the 30 to 50 places with living builders. The explorer has none yet |
 

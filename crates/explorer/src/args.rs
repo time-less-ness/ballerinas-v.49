@@ -4,7 +4,9 @@ use crate::view::*;
 use ballerinas_core::atlas::Atlas;
 use ballerinas_core::space::ladder;
 use ballerinas_core::weather::Kind;
+use ballerinas_core::time::Time;
 use ballerinas_stage::scene::Hour;
+use glam::DVec2;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Args {
@@ -26,12 +28,12 @@ pub struct Args {
     pub help: bool,
     /// No text
     pub bare: bool,
-    /// PROTOTYPE: nebulae, shells and sheets from voxels, and no mean of many frames
-    pub voxels: bool,
     /// Part 1 or 2; 0: none
     pub self_test: u8,
-    /// Seconds: with `shot`, the moment of the movement (3 if none); in space, the clock of the planets
+    /// Seconds: with `shot`, the moment of the movement (3 if none)
     pub time: Option<f64>,
+    /// In space: where the planets are. None: now
+    pub date: Option<Time>,
     /// Measure the time of a frame, and stop
     pub bench: bool,
     /// With `shot` in space: so many pictures, one after the other, while it flies forward
@@ -42,6 +44,12 @@ pub struct Args {
     pub rough: f32,
     /// --hour was given: on a land the clock goes to it
     pub hour: Option<Hour>,
+    /// The same as a part of the day, 0 to 1: --hour=17:34:12
+    pub day: Option<f32>,
+    /// On a land: the place in metres from its corner, and the eyes over the ground. --look is the direction.
+    pub walk: Option<DVec2>,
+    pub look: Option<(f64, f64)>,
+    pub eyes: Option<f32>,
     /// On a land: this weather, not that of the place and time
     pub weather: Option<Kind>,
 }
@@ -53,24 +61,28 @@ Arguments of the explorer:
   --world=N        world number N of the run
   --me=N           which one of the kind
   --mode=MODE      one, worlds, folk, kinds, land or space
-  --hour=HOUR      morning, noon, evening or night
+  --hour=HOUR      morning, noon, evening or night, or a time as 17:34:12
   --spot=LAT,LON   on a land: the place on the planet, in degrees (none: a good place)
+  --walk=X,Z       on a land: where you stand, in metres from its corner (none: a good place)
+  --eyes=H         on a land: metres of the eyes over the ground (1.7)
   --move           it moves
   --detail=D       high, medium or low
   --at=TARGET      in space: star:ADDRESS, star:ADDRESS/b5 (its planet 5), star:ADDRESS/b5.1 (a moon), core,
                    or X,Y,Z in light years. Also planet, star, b5, b5.1 of --star or of the world
   --from=DISTANCE  in space: how far away, as 50ly, 3au or 40000km (from the ground of a planet)
-  --look=YAW,PITCH in space: the direction in degrees; pitch 90 is from above
+  --look=YAW,PITCH the direction in degrees. In space pitch 90 is from above; on a land it is up
   --star=ADDRESS   this star, not that of the world: 5210.6886.5001#5
   --turn=X,Y       start as after a drag of so many pixels
   --zoom=F         start so many times nearer (on a land: lower)
   --shot=FILE      save a picture and stop
-  --flight=N       with --shot in space: N pictures in a row while it flies forward (FILE-1.png ...)
-  --time=S         in space: the clock of the planets, in seconds. With --shot: the moment of the movement
+  --flight=N       with --shot in space: N pictures in a row while it flies forward (FILE-1.png ...); on a land,
+                   30 for each second of its clock
+  --date=DATE      in space: the planets are where they are then: 2026-12-28T15:04:05Z, 2040-07-01, or -22974-01-01
+                   (25 000 years ago). None: now
+  --time=S         with --shot: the moment of the movement, in seconds. On a land: its clock, for the weather
   --select=NAME    in space: select the thing with this name (as its card shows it)
   --map=NAME       draw the galaxy from this picture in data/GalaxyMap (a PNG); none: the formula
   --menu=K         start with the menu N, P or V open
-  --gas=KIND       in space: steps, or voxels (a prototype: no mean of many frames)
   --card, --help-screen, --bare
   --weather=KIND   on a land: this weather (showers, thunder, snow, dust, fog, drizzle, heat ...)
   --rough=F        how ragged edges are on a land and a stage: 0 none, 1 as made
@@ -85,8 +97,8 @@ impl Args {
         self.shot.is_none() && !self.bench && self.self_test == 0
     }
     pub fn parse(args: impl IntoIterator<Item = String>, atlas: &Atlas) -> Result<Self, String> {
-        let view = View { item: atlas.search("ash gull")[0], seed: 7, world: 0, me: 1, mode: Mode::One, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
-        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, voxels: false, self_test: 0, bench: false, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, weather: None };
+        let view = View { item: atlas.search(FIRST)[0], seed: 7, world: 0, me: 1, mode: Mode::One, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
+        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, self_test: 0, bench: false, date: None, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, day: None, walk: None, look: None, eyes: None, weather: None };
         let mut chosen = false;
         for arg in args {
             let bad = |why: &str| format!("{arg}: {why}");
@@ -100,9 +112,13 @@ impl Args {
                 "--world" => a.view.world = number()?,
                 "--me" => a.view.me = number()?,
                 "--mode" => a.view.mode = one_of(v, &Mode::ALL, Mode::name).map_err(|e| bad(&e))?,
+                "--hour" if v.contains(':') => {
+                    let day = day_read(v).ok_or(bad("must be a time, as 17:34 or 17:34:12"))?;
+                    (a.view.hour, a.hour, a.day) = (hour_of(day), None, Some(day));
+                }
                 "--hour" => {
                     a.view.hour = one_of(v, &Hour::ALL, Hour::name).map_err(|e| bad(&e))?;
-                    a.hour = Some(a.view.hour);
+                    (a.hour, a.day) = (Some(a.view.hour), None);
                 }
                 "--spot" => {
                     let (x, y) = v.split_once(',').ok_or(bad("must be LAT,LON"))?;
@@ -112,6 +128,12 @@ impl Args {
                     }
                     a.view.spot = Some([la, lo]);
                 }
+                "--walk" => {
+                    let (x, y) = v.split_once(',').ok_or(bad("must be X,Z"))?;
+                    let far = |v: &str| v.parse::<f64>().ok().filter(|v| v.abs() < 1e9).ok_or(bad("must be a number"));
+                    a.walk = Some(DVec2::new(far(x)?, far(y)?));
+                }
+                "--eyes" => a.eyes = Some(real(v).ok().filter(|h| *h > 0.0).ok_or(bad("must be a number above 0"))?),
                 "--detail" => a.detail = one_of(v, &Detail::ALL, Detail::name).map_err(|e| bad(&e))?,
                 "--turn" => {
                     let (x, y) = v.split_once(',').ok_or(bad("must be X,Y"))?;
@@ -133,6 +155,7 @@ impl Args {
                 }
                 "--zoom" => a.zoom = real(v).ok().filter(|z| *z > 0.0).ok_or(bad("must be a number above 0"))?,
                 "--time" => a.time = Some(v.parse::<f64>().ok().filter(|v| v.is_finite()).ok_or(bad("must be a number"))?),
+                "--date" => a.date = Some(Time::read(v).ok_or(bad("must be a date, as 2026-12-28 or 2026-12-28T15:04:05Z; a year before 0 has a -"))?),
                 "--select" if !v.is_empty() => a.select = Some(v.into()),
                 "--map" if !v.is_empty() => a.map = Some(v.into()),
                 "--shot" if !v.is_empty() => a.shot = Some(v.into()),
@@ -140,7 +163,6 @@ impl Args {
                 "--move" if v.is_empty() => a.view.moves = true,
                 "--card" if v.is_empty() => a.card = true,
                 "--help-screen" if v.is_empty() => a.help = true,
-                "--gas" => a.voxels = match v { "voxels" => true, "steps" => false, _ => return Err(bad("must be voxels or steps")) },
                 "--bare" if v.is_empty() => a.bare = true,
                 "--self-test" => a.self_test = match v { "" | "1" => 1, "2" => 2, _ => return Err(bad("must be 1 or 2")) },
                 "--flight" => a.flight = real(v)?.clamp(0.0, 10.0) as u32,
@@ -160,6 +182,14 @@ impl Args {
             a.view.at = At::Point([400.0, 250.0, 12.0]);
             a.view.far.get_or_insert(1250.0 * ballerinas_core::space::LIGHT_YEAR);
             a.view.look.get_or_insert((25.0, 24.0));
+        }
+        // views that were saved before there were dates: seconds from the start of 2026
+        if a.view.mode == Mode::Space && a.date.is_none() {
+            a.date = a.time.take().map(Time::from_seconds);
+        }
+        // the direction of a view of space is not that of a walker
+        if a.view.mode == Mode::Land {
+            a.look = a.view.look.take();
         }
         Ok(a)
     }
@@ -201,9 +231,13 @@ mod tests {
         assert_eq!((a.view.world, a.view.mode, a.view.hour, a.turn, a.zoom, a.menu), (3, Mode::Land, Hour::Evening, (10.0, -5.0), 2.0, Some('N')));
         let a = parse(&["--mode=space", "--at=core", "--from=50ly", "--look=20,60"]).unwrap();
         assert_eq!((a.view.mode, a.view.at, a.view.look), (Mode::Space, At::Core, Some((20.0, 60.0))));
-        for bad in ["--at=moon", "--from=-5ly", "--from=x", "--look=3", "--star=1.2.3", "--item=qqqq", "--world=x", "--mode=foo", "--turn=1", "--zoom=0", "--shot", "--foo", "--menu=x", "--move=1", "--zoom=nan"] {
+        for bad in ["--at=moon", "--from=-5ly", "--from=x", "--look=3", "--star=1.2.3", "--item=qqqq", "--world=x", "--hour=25:00", "--hour=9", "--walk=3", "--eyes=0", "--mode=foo", "--turn=1", "--zoom=0", "--shot", "--foo", "--menu=x", "--date=2026-02-30", "--date=x", "--move=1", "--zoom=nan"] {
             assert!(parse(&[bad]).is_err(), "{bad}");
         }
+    }
+
+    fn parse_old(atlas: &Atlas, line: &str) -> Args {
+        Args::parse(words(line), atlas).unwrap()
     }
 
     /// The line that "Copy this view" gives opens the same view, and has only what makes the picture
@@ -222,14 +256,27 @@ mod tests {
         a.view = View { mode: Mode::Land, spot: Some([12.5, -40.25]), ..a.view };
         let b = Args::parse(split(&a.view.line(&atlas, &x)), &atlas).unwrap();
         assert_eq!(b.view.spot, Some([12.5, -40.25]));
-        // in space: no animal and no world, but all the digits of the place, the clock and the selected thing
+        // where one stands on it, and when
+        let first = atlas.search(FIRST)[0];
+        a.view = View { item: first, spot: Some([36.000_14, 57.375_2]), ..a.view };
+        let s = Stand { at: DVec2::new(5321.25, -88.5), look: (-31.25, 12.5), eyes: 4.25, clock: 812.5, day: day_read("17:34:12").unwrap(), weather: Some(Kind::Snow) };
+        let line = a.view.line(&atlas, &Extra { stand: Some(s), ..Extra::default() });
+        assert!(!line.contains("--item"), "nobody chose the first kind: {line}");
+        let b = Args::parse(split(&line), &atlas).unwrap();
+        let look = b.look.map(|(y, p)| (y as f32, p as f32)).unwrap();
+        assert_eq!(Stand { at: b.walk.unwrap(), look, eyes: b.eyes.unwrap(), clock: b.time.unwrap(), day: b.day.unwrap(), weather: b.weather }, s);
+        assert_eq!((b.view.item, b.view.spot, b.view.hour), (first, a.view.spot, Hour::Evening));
+        // in space: no animal and no world, but all the digits of the place, the date and the selected thing
         a.view = View { mode: Mode::Space, at: At::Point([1.5, -20.25, 3.0]), far: Some(3.217e17), look: Some((12.345678, -40.5)), ..a.view };
-        let x = Extra { select: Some("Coluso".into()), clock: 1234.5, ..Extra::default() };
+        let x = Extra { select: Some("Coluso".into()), date: Time::read("-22974-06-01T12:30:15.125Z").unwrap(), ..Extra::default() };
         let line = a.view.line(&atlas, &x);
         assert!(!line.contains("--item") && !line.contains("--world") && !line.contains("--hour"), "{line}");
         let b = Args::parse(split(&line), &atlas).unwrap();
-        assert_eq!((&b.view.at, b.view.look, b.time, b.select.as_deref()), (&a.view.at, a.view.look, Some(1234.5), Some("Coluso")));
+        assert_eq!((&b.view.at, b.view.look, b.date, b.select.as_deref()), (&a.view.at, a.view.look, Some(x.date), Some("Coluso")));
         assert!((b.view.far.unwrap() / a.view.far.unwrap() - 1.0).abs() < 1e-12);
+        // a view from before there were dates
+        let b = parse_old(&atlas, "make explore ARGS=\"--mode=space --at=core --time=61.5\"");
+        assert_eq!(b.date, Some(Time::from_seconds(61.5)));
         // a planet of a star: the star is in the target
         // (any star: a galaxy drawn from a picture has other stars)
         let star = atlas.galaxy.supergiants()[0].address();
