@@ -6,19 +6,18 @@ use crate::scene::light::{colour, sky_hue, Hour, Light};
 use ballerinas_core::biome::Biome;
 use ballerinas_core::form::tools::{lerp, oklch};
 use ballerinas_core::form::World;
+use ballerinas_core::heavens::{phase, Heavens, Moon, Now, MOONS};
+use ballerinas_core::time::Time;
 use ballerinas_core::weather::{self, Kind, Sky, DAY};
 use glam::{vec3, DVec2, Vec3};
 use godot::classes::environment::FogMode;
 use godot::classes::geometry_instance_3d::ShadowCastingSetting;
 use godot::classes::light_3d::Param;
-use godot::classes::{BoxMesh, MeshInstance3D, Node3D, RenderingServer, ShaderMaterial};
+use godot::classes::{MeshInstance3D, Node3D, QuadMesh, RenderingServer, ShaderMaterial};
 use godot::prelude::*;
 
 /// The clouds go so far round the eyes, in metres (at least)
 const REACH: f32 = 80_000.0;
-/// The box of the clouds: its faces must be nearer than the far end of the camera (30 km at least). The rays go on
-/// past the box to `REACH`.
-const BOX: f32 = 25_000.0;
 
 pub struct Weather {
     /// The land under the sky: the biome work sets it
@@ -33,8 +32,10 @@ pub struct Weather {
     hue: f32,
     sky: Gd<ShaderMaterial>,
     clouds: Gd<ShaderMaterial>,
-    cloud_box: Gd<MeshInstance3D>,
-    mesh: Gd<BoxMesh>,
+    /// All the screen: a shape in the land would end at the far end of the camera, and its corners would be holes
+    screen: Gd<MeshInstance3D>,
+    /// The planets and moons, with the date and the clock when one came to the land. None: a land with no planet.
+    heavens: Option<(Heavens, Time, f64)>,
 }
 
 fn smooth(a: f32, b: f32, x: f32) -> f32 {
@@ -54,27 +55,29 @@ fn material(name: &str) -> Gd<ShaderMaterial> {
 impl Weather {
     pub fn new(parent: &mut Gd<Node3D>, land: u64, world: &World, floor: f32) -> Self {
         let clouds = material("land_clouds");
-        let mut mesh = BoxMesh::new_gd();
+        let mut mesh = QuadMesh::new_gd();
+        mesh.set_size(Vector2::ONE);
         mesh.set_material(&clouds);
-        let mut cloud_box = MeshInstance3D::new_alloc();
-        cloud_box.set_mesh(&mesh);
-        cloud_box.set_cast_shadows_setting(ShadowCastingSetting::OFF);
+        let mut screen = MeshInstance3D::new_alloc();
+        screen.set_mesh(&mesh);
+        screen.set_cast_shadows_setting(ShadowCastingSetting::OFF);
         // it is always round the eyes; Godot must not cut it away
-        cloud_box.set_extra_cull_margin(16384.0);
-        parent.add_child(&cloud_box);
-        Weather { biome: Biome::MILD, force: None, land, air: weather::Air::new(land), floor, hue: sky_hue(world), sky: material("land_sky"), clouds, cloud_box, mesh }
+        screen.set_custom_aabb(Aabb::new(Vector3::splat(-1e6), Vector3::splat(2e6)));
+        parent.add_child(&screen);
+        Weather { biome: Biome::MILD, force: None, land, air: weather::Air::new(land), floor, hue: sky_hue(world), sky: material("land_sky"), clouds, screen, heavens: None }
     }
 
     /// The clock goes to this hour; then the day goes on
     pub fn jump(&mut self, hour: Hour, clock: f64) {
-        let sun = |h: f32| weather::sun(self.land, &self.biome, h).y;
+        let sun = |h: f32| weather::sun(&self.biome, h).y;
+        let noon = sun(0.5);
         let steps = (0..500).map(|k| k as f32 / 500.0);
         let h = match hour {
             Hour::Noon => 0.5,
             Hour::Night => 0.0,
-            // the sun at 22 degrees, and at 6 degrees before it sets
-            Hour::Morning => steps.clone().find(|&h| sun(h) > 0.37).unwrap_or(0.32),
-            Hour::Evening => steps.clone().find(|&h| h > 0.5 && sun(h) < 0.1).unwrap_or(0.74),
+            // the sun at 22 degrees, and at 6 degrees before it sets. Lower where it never comes so high
+            Hour::Morning => steps.clone().find(|&h| sun(h) > 0.37f32.min(0.6 * noon)).unwrap_or(0.32),
+            Hour::Evening => steps.clone().find(|&h| h > 0.5 && sun(h) < 0.1f32.min(0.3 * noon)).unwrap_or(0.74),
         };
         self.set(h, clock);
     }
@@ -87,16 +90,41 @@ impl Weather {
         weather::hour(&self.biome, clock)
     }
 
+    /// The planet under the land, and the date now
+    pub fn under(&mut self, heavens: Option<Heavens>, date: Time, clock: f64) {
+        self.heavens = heavens.map(|h| (h, date, clock));
+        self.turn(clock);
+    }
+    /// The date moves in step with the days of the land
+    pub fn date(&self, clock: f64) -> Option<Time> {
+        self.heavens.as_ref().map(|(h, date, from)| date.plus((clock - from) / DAY * h.day))
+    }
+    fn turn(&mut self, clock: f64) -> Option<Now> {
+        let now = self.heavens.as_ref()?.0.at(self.date(clock)?, self.day(clock));
+        self.biome.season = now.season;
+        Some(now)
+    }
+
     pub fn now(&self, time: f64) -> Sky {
         weather::sky_as(self.land, &self.biome, time, self.force)
     }
 
     /// Each frame: `eye` is the place of the eyes in the scene, `anchor` the place of the scene on the land
     pub fn update(&mut self, light: &mut Light, time: f64, eye: Vec3, anchor: DVec2) -> Sky {
+        let above = self.turn(time);
         let s = self.now(time);
         let flash = weather::flash(self.land, time, s.lightning);
-        let hour = weather::hour(&self.biome, time);
-        let moon = weather::sun(self.land, &self.biome, hour + 0.47);
+        // the moon that gives the most light, if one is up
+        let moons: &[Moon] = above.as_ref().map_or(&[], |n| &n.moons);
+        let shine = |m: &Moon| (phase(m.to, s.sun) * (m.wide / 0.008).powi(2)).min(1.0).sqrt() * smooth(0.0, 0.15, m.to.y);
+        let best = moons.iter().max_by(|a, b| shine(a).total_cmp(&shine(b))).filter(|m| shine(m) > 0.02);
+        // else the ring, or a little light from the stars
+        let ring = above.as_ref().and_then(|n| self.heavens.as_ref()?.0.ring_light(n.pole, s.sun));
+        let (moon, moon_strong) = match (best, ring) {
+            (Some(m), r) => (m.to, shine(m).max(if r.is_some() { 0.3 } else { 0.0 })),
+            (None, Some(r)) => (r, 0.4),
+            _ => (Vec3::Y, 0.05),
+        };
         let hue = self.hue;
         let e = s.sun.y;
         let low = smooth(0.5, 0.0, e) * smooth(-0.2, -0.02, e);
@@ -109,7 +137,7 @@ impl Weather {
         let horizon = pick(oklch(0.87, 0.035, hue), oklch(0.74, 0.14, 0.13), oklch(0.23, 0.045, 0.70));
         let (clear_zenith, clear_horizon) = (zenith, horizon);
         // then the clouds, the dust, the hot air and the fog change them
-        let bright = lerp(0.22, 1.0, day) * lerp(1.0, 0.55, low * 0.5);
+        let bright = lerp(0.42, 1.0, day) * lerp(1.0, 0.55, low * 0.5);
         let grey = smooth(0.4, 0.8, s.cover).max(s.dark * 0.8);
         let (mut zenith, mut horizon) = (
             zenith.lerp(oklch(lerp(0.62, 0.3, s.dark) * bright, 0.012, hue), grey),
@@ -129,7 +157,7 @@ impl Weather {
         let sun_colour = vec3(1.0, lerp(0.96, 0.6, warm), lerp(0.9, 0.32, warm));
         let block = (smooth(0.55, 0.97, s.cover) * 0.88 + s.dark * 0.08 + s.fog * 0.45 + s.dust * 0.5).min(0.95);
         let sun_up = smooth(-0.04, 0.12, e);
-        let moon_up = smooth(0.0, 0.15, moon.y) * night;
+        let moon_up = moon_strong * night;
         let clear = (1.0 - grey * 0.97 - s.fog * 0.7 - s.dust * 0.6).clamp(0.0, 1.0);
         let glow = (oklch(0.72, 0.16, 0.12) * low + vec3(1.0, 0.95, 0.85) * 0.35 * (1.0 - low)) * sun_up.max(low) * (0.2 + 0.8 * clear);
 
@@ -137,7 +165,7 @@ impl Weather {
         let mut sky = self.sky.clone();
         let set = |m: &mut Gd<ShaderMaterial>, k: &str, v: Variant| m.set_shader_parameter(k, &v);
         let cloud_light = (sun_colour * 1.6 * sun_up + vec3(0.5, 0.6, 0.9) * 0.06 * moon_up) * lerp(1.0, 0.75, low);
-        let sky_light = (clear_zenith * 0.5 + clear_horizon * 0.5) * lerp(1.0, 0.7, s.dark);
+        let sky_light = (clear_zenith * 0.5 + clear_horizon * 0.5) * lerp(1.0, 0.7, s.dark) * (1.0 + 2.5 * night);
         let far_cloud = (sky_light * 0.9 + cloud_light * 0.45 * (1.0 - s.dark)) * lerp(1.0, 0.4, s.dark);
         set(&mut sky, "zenith", v3(zenith).to_variant());
         set(&mut sky, "horizon", v3(horizon).to_variant());
@@ -145,18 +173,33 @@ impl Weather {
         set(&mut sky, "sun_dir", v3(s.sun).to_variant());
         set(&mut sky, "glow", v3(glow).to_variant());
         set(&mut sky, "disc", v3(sun_colour * 40.0).to_variant());
-        set(&mut sky, "moon_dir", v3(moon).to_variant());
+        let mut places = vec![Vector4::ZERO; MOONS];
+        let mut tints = places.clone();
+        for (k, m) in moons.iter().enumerate() {
+            places[k] = Vector4::new(m.to.x, m.to.y, m.to.z, m.wide);
+            tints[k] = Vector4::new(m.colour.x, m.colour.y, m.colour.z, phase(m.to, s.sun));
+        }
+        set(&mut sky, "moon_count", (moons.len() as i32).to_variant());
+        set(&mut sky, "moons", PackedVector4Array::from(places.as_slice()).to_variant());
+        set(&mut sky, "moon_tints", PackedVector4Array::from(tints.as_slice()).to_variant());
+        if let (Some(n), Some((h, ..))) = (&above, &self.heavens) {
+            set(&mut sky, "ring", h.ring.map_or(Vector2::ZERO, |r| Vector2::new(r.0, r.1)).to_variant());
+            set(&mut sky, "ring_colour", v3(h.ring_colour).to_variant());
+            set(&mut sky, "ring_seed", (h.seed as i64).to_variant());
+            set(&mut sky, "pole", v3(n.pole).to_variant());
+            set(&mut sky, "galaxy", v3(n.galaxy).to_variant());
+            set(&mut sky, "core", v3(n.core).to_variant());
+            // from the land to where the stars stand still
+            let t = n.turn.transpose();
+            set(&mut sky, "stars_turn", Basis::from_cols(v3(t.x_axis), v3(t.y_axis), v3(t.z_axis)).to_variant());
+        }
         set(&mut sky, "night", night.to_variant());
         set(&mut sky, "clear", clear.to_variant());
         set(&mut sky, "wisps", ((1.0 - smooth(0.2, 0.7, s.cover)) * 0.5 * (1.0 - s.heat * 0.7) * (1.0 - s.dust) * lerp(0.35, 1.0, day) + 0.15 * low).to_variant());
         set(&mut sky, "wisp_light", v3(cloud_light * 0.8 + sky_light * 0.6 + glow * 0.5).to_variant());
-        set(&mut sky, "far_cloud", v3(far_cloud.lerp(horizon, 0.35 * (1.0 - grey))).to_variant());
+        set(&mut sky, "far_cloud", v3(far_cloud.lerp(horizon, (0.35 * (1.0 - grey)).max(grey * night))).to_variant());
         set(&mut sky, "flash", (flash * 0.8).to_variant());
         set(&mut sky, "wisp_at", Vector2::new(time as f32 * 9.0, time as f32 * 3.0).to_variant());
-        // the stars turn round the pole, once a day
-        let lat = (self.biome.at.z.clamp(-1.0, 1.0).asin() * 0.6) as f32;
-        let pole = Vector3::new(0.0, lat.sin(), -lat.cos());
-        set(&mut sky, "stars_turn", Basis::from_axis_angle(pole, hour * std::f32::consts::TAU).to_variant());
 
         // the air near the ground: fog, dust, rain and hot air
         let density = 0.00016 + s.fog * 0.0045 + s.dust * 0.0015 + s.rain * 0.0012 + s.snow * 0.0018 + s.heat * 0.00025;
@@ -167,9 +210,8 @@ impl Weather {
         let thick = 400.0 + 1600.0 * s.cover + 6500.0 * smooth(0.75, 1.0, s.dark) * (1.0 - sheet);
         let base = self.floor + s.base;
         let wide = REACH.max((eye.y - self.floor) * 8.0);
-        let side = BOX.max((eye.y - self.floor) * 8.0);
-        self.mesh.set_size(Vector3::new(2.0 * side, thick, 2.0 * side));
-        self.cloud_box.set_position(Vector3::new(eye.x, base + thick * 0.5, eye.z));
+        // its place gives its order between the things that one sees through
+        self.screen.set_position(Vector3::new(eye.x, base + thick * 0.5, eye.z));
         let mut c = self.clouds.clone();
         set(&mut c, "top", (base + thick).to_variant());
         set(&mut c, "dark", s.dark.to_variant());

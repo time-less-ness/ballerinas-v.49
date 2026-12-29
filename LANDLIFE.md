@@ -33,6 +33,10 @@ catalogue get a form, not only the items here. The items here are the ones we ch
 
 A shader reads them as `global uniform vec4 land_wind;` and so on.
 
+**The sky.** The sun, the moons, the ring and the band of the galaxy come from `crates/core/src/heavens.rs`: the same orbits
+as in space. A planet with no moon has none in its sky. A day on a land is 24 minutes, so the hour turns the sky, and
+the date (`--date`) gives the season and the moons. The stars are only a pattern for now.
+
 **Wind.** The wind at a place is a sum of sine waves of different length that roll downwind. All things use the same waves, so
 one gust goes through the grass, the trees and the snow. Never write `wind * time` or `sin(time * f(wind))`: when the wind
 changes a little, all things jump or race. Use `land_gone`, or a beat that does not change (`wind_beat`).

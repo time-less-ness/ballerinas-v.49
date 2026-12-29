@@ -48,6 +48,7 @@ pub struct Args {
     pub day: Option<f32>,
     /// On a land: the place in metres from its corner, and the eyes over the ground. --look is the direction.
     pub walk: Option<DVec2>,
+    pub land_date: Option<Time>,
     pub look: Option<(f64, f64)>,
     pub eyes: Option<f32>,
     /// On a land: this weather, not that of the place and time
@@ -77,7 +78,7 @@ Arguments of the explorer:
   --shot=FILE      save a picture and stop
   --flight=N       with --shot in space: N pictures in a row while it flies forward (FILE-1.png ...); on a land,
                    30 for each second of its clock
-  --date=DATE      in space: the planets are where they are then: 2026-12-28T15:04:05Z, 2040-07-01, or -22974-01-01
+  --date=DATE      the planets and moons are where they are then: 2026-12-28T15:04:05Z, 2040-07-01, or -22974-01-01
                    (25 000 years ago). None: now
   --time=S         with --shot: the moment of the movement, in seconds. On a land: its clock, for the weather
   --select=NAME    in space: select the thing with this name (as its card shows it)
@@ -98,7 +99,7 @@ impl Args {
     }
     pub fn parse(args: impl IntoIterator<Item = String>, atlas: &Atlas) -> Result<Self, String> {
         let view = View { item: atlas.search(FIRST)[0], seed: 7, world: 0, me: 1, mode: Mode::One, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
-        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, self_test: 0, bench: false, date: None, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, day: None, walk: None, look: None, eyes: None, weather: None };
+        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, self_test: 0, bench: false, date: None, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, day: None, walk: None, land_date: None, look: None, eyes: None, weather: None };
         let mut chosen = false;
         for arg in args {
             let bad = |why: &str| format!("{arg}: {why}");
@@ -190,6 +191,7 @@ impl Args {
         // the direction of a view of space is not that of a walker
         if a.view.mode == Mode::Land {
             a.look = a.view.look.take();
+            a.land_date = a.date.take();
         }
         Ok(a)
     }
@@ -259,12 +261,12 @@ mod tests {
         // where one stands on it, and when
         let first = atlas.search(FIRST)[0];
         a.view = View { item: first, spot: Some([36.000_14, 57.375_2]), ..a.view };
-        let s = Stand { at: DVec2::new(5321.25, -88.5), look: (-31.25, 12.5), eyes: 4.25, clock: 812.5, day: day_read("17:34:12").unwrap(), weather: Some(Kind::Snow) };
+        let s = Stand { at: DVec2::new(5321.25, -88.5), look: (-31.25, 12.5), eyes: 4.25, clock: 812.5, date: Time::read("2031-04-05T06:07:08.500Z").unwrap(), day: day_read("17:34:12").unwrap(), weather: Some(Kind::Snow) };
         let line = a.view.line(&atlas, &Extra { stand: Some(s), ..Extra::default() });
         assert!(!line.contains("--item"), "nobody chose the first kind: {line}");
         let b = Args::parse(split(&line), &atlas).unwrap();
         let look = b.look.map(|(y, p)| (y as f32, p as f32)).unwrap();
-        assert_eq!(Stand { at: b.walk.unwrap(), look, eyes: b.eyes.unwrap(), clock: b.time.unwrap(), day: b.day.unwrap(), weather: b.weather }, s);
+        assert_eq!(Stand { at: b.walk.unwrap(), look, eyes: b.eyes.unwrap(), clock: b.time.unwrap(), date: b.land_date.unwrap(), day: b.day.unwrap(), weather: b.weather }, s);
         assert_eq!((b.view.item, b.view.spot, b.view.hour), (first, a.view.spot, Hour::Evening));
         // in space: no animal and no world, but all the digits of the place, the date and the selected thing
         a.view = View { mode: Mode::Space, at: At::Point([1.5, -20.25, 3.0]), far: Some(3.217e17), look: Some((12.345678, -40.5)), ..a.view };

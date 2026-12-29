@@ -5,6 +5,7 @@ pub mod biome;
 pub mod catalogue;
 pub mod form;
 pub mod galaxy;
+pub mod heavens;
 pub mod lakes;
 pub mod motion;
 pub mod names;

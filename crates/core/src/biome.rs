@@ -34,6 +34,8 @@ pub struct Biome {
     pub green: f32,
     /// The hour of the day at the point, 0 to 1: 0 midnight, 0.5 noon (from the sun in space)
     pub hour: f32,
+    /// How far the sun stands north of the equator, radians (heavens.rs)
+    pub season: f32,
     /// The colours of the planet from space (`low`, `middle`, `high`, `sea` of the shader), linear RGB
     pub low: Vec3,
     pub middle: Vec3,
@@ -48,7 +50,8 @@ pub struct Biome {
 impl Biome {
     /// A mild green land with no sea: for a land with no planet under it (the line-up, tests)
     pub const MILD: Biome = Biome {
-        at: Vec3::Z,
+        // 35 degrees north
+        at: Vec3::new(0.819_152, 0.0, 0.573_576),
         warm: 0.55,
         wet: 0.55,
         high: 0.2,
@@ -56,6 +59,7 @@ impl Biome {
         ice: 0.0,
         green: 0.7,
         hour: 0.42,
+        season: 0.0,
         low: Vec3::new(0.10, 0.16, 0.06),
         middle: Vec3::new(0.18, 0.22, 0.09),
         top: Vec3::new(0.35, 0.32, 0.28),
@@ -196,6 +200,7 @@ impl Planet {
             ice: white,
             green,
             hour,
+            season: 0.0,
             low: self.low,
             middle: self.middle,
             top: self.top,

@@ -729,6 +729,11 @@ impl App {
                 Ok(mut l) => {
                     l.sky.force = self.args.weather;
                     let clock = if self.args.shot.is_some() { self.shot_clock() } else { self.clock };
+                    // the date of a copied line, or of space where we come from
+                    let date = self.args.land_date.take().or(self.space.as_ref().map(|s| s.time));
+                    let date = date.unwrap_or_else(|| if self.args.person() { Time::now() } else { Time::from_seconds(3.0) });
+                    let star = ballerinas_core::space::suns::Sun::from_star(&self.place.star);
+                    l.sky.under(ballerinas_core::heavens::Heavens::new(&atlas.galaxy, &star, landing.biome.at).filter(|_| landing.real()), date, clock);
                     // what a copied line tells holds for this land only
                     match (self.args.day.take(), self.args.hour) {
                         (Some(d), _) => l.sky.set(d, clock),
@@ -844,7 +849,7 @@ impl App {
             map: self.atlas().galaxy.map().map(|m| m.source.clone()),
             stand: self.land.as_ref().map(|l| {
                 let w = &self.walk;
-                Stand { at: w.at, look: (w.yaw.rem_euclid(360.0), w.pitch), eyes: w.height, clock: self.clock, day: l.sky.day(self.clock), weather: self.args.weather }
+                Stand { at: w.at, look: (w.yaw.rem_euclid(360.0), w.pitch), eyes: w.height, clock: self.clock, date: l.sky.date(self.clock).unwrap_or_default(), day: l.sky.day(self.clock), weather: self.args.weather }
             }),
         }
     }
@@ -883,7 +888,7 @@ impl App {
         // a land: also where one stood, and when
         if a.view.mode == Mode::Land {
             (self.args.walk, self.args.look, self.args.eyes, self.args.day, self.args.time) = (a.walk, a.look, a.eyes, a.day, a.time);
-            (self.args.hour, self.args.weather) = (a.hour, a.weather);
+            (self.args.hour, self.args.weather, self.args.land_date) = (a.hour, a.weather, a.land_date);
             self.history.push(self.here());
             self.view = a.view;
             self.show_view();
@@ -1506,7 +1511,8 @@ impl App {
             let at = planet.shore(b.on_ground(s.time, s.cam.now.eye()));
             let sun = b.on_ground(s.time, -b.orbit.at(s.time));
             self.view.spot = Some(ballerinas_core::biome::to_degrees(at));
-            self.view.hour = hour_of(ballerinas_core::biome::hour(at, sun));
+            let day = ballerinas_core::biome::hour(at, sun);
+            (self.view.hour, self.args.day) = (hour_of(day), Some(day));
             self.falls = true;
             self.level(Level::Land);
         }

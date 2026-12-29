@@ -1,8 +1,7 @@
-// The clouds over a land, as a box round the eyes from the bottom to the top of the clouds. A ray goes through
-// the box in a few steps. It stops at the ground (the depth texture), so a hill can go into a low cloud, and from
+// The clouds over a land, over all the screen. A ray goes from the bottom to the top of the clouds in a few steps. It stops at the ground (the depth texture), so a hill can go into a low cloud, and from
 // over the clouds the ground is under them. crates/stage/src/scene/land/sky.rs sets all.
 shader_type spatial;
-render_mode unshaded, cull_front, depth_test_disabled, depth_draw_never, blend_premul_alpha, fog_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, blend_premul_alpha, fog_disabled, shadows_disabled;
 
 #include "land_cloud.gdshaderinc"
 
@@ -24,17 +23,16 @@ uniform float haze_far = 30000.0;
 uniform float far = 30000.0;
 uniform float flash = 0.0;
 
-varying vec3 world;
-
 void vertex() {
-	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0);
 }
 
 void fragment() {
 	vec3 ro = CAMERA_POSITION_WORLD;
-	vec3 rd = normalize(world - ro);
 	float z = texture(depth, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
+	vec4 w = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, 0.5, 1.0);
+	vec3 rd = normalize(mat3(INV_VIEW_MATRIX) * (w.xyz / w.w));
 	float scene = z <= 1e-7 ? 1e12 : length(v.xyz / v.w);
 	float base = land_cloud.y, cover = land_cloud.w;
 	float t0, t1;

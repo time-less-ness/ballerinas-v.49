@@ -1030,7 +1030,7 @@ clearings (`plants::woods`), so the trees have no edge. Where a plant goes into 
 light of the ground over a ragged line, and a branch has a collar where it grows from its parent: two things that
 touch have no hard line between them (`touch` in `godot/shaders/skin.gdshader`).
 
-**Living World Explorer** (in the menu of `~`): Next, Random, Closest and Previous. World number k of a run is a fixed random
+**Living World Explorer** (in the menu of `~`): Next, Previous, Random and Closest. World number k of a run is a fixed random
 point in the disc (from the seed of the run and k), and then the first star along a line from it that has a planet with
 life (`Place::random`, `Galaxy::near`). So each number is always the same world, and no list is kept. Previous is B:
 the view before, as for all views.
@@ -1068,7 +1068,7 @@ entry to a friend:
 
 `view` is the line that **C** copies (`View::line`). It is all that the view needs: the target, the distance, the direction, and
 in space the date. On a land it has the place where you stand (`--walk`, `--look`, `--eyes`), the clock of the land (`--time`), the
-time of the day and the weather, if you chose one. So the planets are where they were when you saved it. Lines from before there were dates have
+date (for the moons and the ring), the time of the day and the weather, if you chose one. So the planets are where they were when you saved it. Lines from before there were dates have
 `--time`, in seconds from the start of 2026, and still open.
 
 **Generator version.** If a formula or the data changes, a saved view can show another thing. The rules of section 3.3 keep nearly

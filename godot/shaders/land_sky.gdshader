@@ -2,6 +2,7 @@
 // far clouds at the horizon. The near clouds are land_clouds.gdshader. crates/stage/src/scene/land/sky.rs sets all.
 shader_type sky;
 
+#include "noise.gdshaderinc"
 #include "land_cloud.gdshaderinc"
 
 uniform vec3 zenith = vec3(0.1, 0.3, 0.7);
@@ -11,7 +12,18 @@ uniform vec3 sun_dir = vec3(0.0, 1.0, 0.0);
 // the colour of the light round the sun, and of the disc
 uniform vec3 glow = vec3(1.0, 0.8, 0.5);
 uniform vec3 disc = vec3(30.0);
-uniform vec3 moon_dir = vec3(0.0, -1.0, 0.0);
+// the moons of the planet: the direction and half the width in radians; the colour and how much of it is lit
+uniform vec4 moons[4];
+uniform vec4 moon_tints[4];
+uniform int moon_count = 0;
+// the ring of the planet, inner and outer edge in radii (0: none), as in space_body.gdshader; and the axis
+uniform vec2 ring = vec2(0.0);
+uniform vec3 ring_colour = vec3(0.5);
+uniform int ring_seed = 0;
+uniform vec3 pole = vec3(0.0, 1.0, 0.0);
+// the pole of the galaxy, and the way to its core
+uniform vec3 galaxy = vec3(0.3, 0.2, 0.9);
+uniform vec3 core = vec3(1.0, 0.0, 0.0);
 // 0 day, 1 full night
 uniform float night = 0.0;
 // how much the sun, moon and stars go through the clouds and the air
@@ -23,7 +35,7 @@ uniform vec2 wisp_at = vec2(0.0);
 // the clouds far away, as a band at the horizon
 uniform vec3 far_cloud = vec3(0.6);
 uniform float flash = 0.0;
-// the stars turn round the pole
+// from the land to where the stars stand still
 uniform mat3 stars_turn = mat3(1.0);
 
 float star_hash(vec3 p) {
@@ -46,10 +58,36 @@ vec3 stars(vec3 d) {
 		vec3 c = mix(vec3(1.0, 0.75, 0.55), vec3(0.7, 0.8, 1.0), star_hash(cell + 1.9));
 		sum += c * b * exp(-r * r * 30.0);
 	}
-	// the band of the galaxy: a faint light
-	float band = exp(-pow(dot(stars_turn * d, normalize(vec3(0.3, 0.2, 1.0))) * 4.0, 2.0));
-	sum += vec3(0.05, 0.055, 0.07) * band * (0.5 + cl_noise(d.xy * 30.0 + d.z * 11.0));
+	// the disc of the galaxy that we are in: a faint band with dark dust, wide and bright to the core
+	float off = dot(d, galaxy), near = 0.5 + 0.5 * dot(d, core);
+	vec3 at = stars_turn * d;
+	float cloudy = fbm(at * 5.0, 5, 81u, 0.004), dust = fbm(at * 9.0, 5, 82u, 0.004);
+	float band = exp(-pow(off * mix(9.0, 4.5, near * near), 2.0)) * (0.15 + 0.85 * near * near * near);
+	float lane = smoothstep(0.10, 0.0, abs(off + 0.03 * cloudy)) * smoothstep(-0.15, 0.25, dust);
+	sum += vec3(0.034, 0.032, 0.036) * band * clamp(0.7 + 1.3 * cloudy, 0.1, 2.0) * (1.0 - 0.75 * lane);
 	return sum;
+}
+
+// The ring from a point on the ground: a flat disc round the middle of the planet. Colour, and how much it hides.
+vec4 ring_at(vec3 d) {
+	float k = dot(d, pole);
+	if (ring.y <= 0.0 || abs(k) < 1e-4) { return vec4(0.0); }
+	// all in radii of the planet: the eyes are at (0, 1, 0)
+	float t = -pole.y / k;
+	if (t <= 0.0) { return vec4(0.0); }
+	vec3 p = vec3(0.0, 1.0, 0.0) + d * t;
+	float r = length(p);
+	if (r < ring.x || r > ring.y) { return vec4(0.0); }
+	// one pixel on the ring: wider where one sees it from the side
+	float x = (r - ring.x) / (ring.y - ring.x), pixel = 0.001 * t / max(abs(k), 0.05);
+	float v = 0.55 + 0.9 * fbm(vec3(r * 22.0, 0.5, 0.5), 6, uint(ring_seed) + 30u, pixel * 22.0);
+	v *= 1.0 - 0.85 * (1.0 - smoothstep(0.0, 0.025 + pixel, abs(x - 0.62)));
+	v *= smoothstep(0.0, 0.05 + pixel, x) * smoothstep(1.0, 0.94 - pixel, x);
+	// the shadow of the planet: at night it cuts a dark gap into the arc
+	float along = dot(p, sun_dir);
+	float dark = along < 0.0 ? smoothstep(0.97, 1.03, length(p - sun_dir * along)) : 1.0;
+	vec3 c = mix(ring_colour, vec3(0.75, 0.70, 0.62), 0.6) * (0.45 + 0.55 * abs(dot(pole, sun_dir))) * 1.25;
+	return vec4(c * mix(0.02, 1.0, dark), clamp(v, 0.0, 0.92));
 }
 
 void sky() {
@@ -78,24 +116,35 @@ void sky() {
 			float w = smoothstep(0.55, 0.85, n) * smoothstep(0.35, 0.65, cl_noise(p * 0.15 + 9.0)) * wisps * smoothstep(0.08, 0.4, y);
 			c = mix(c, wisp_light, w);
 		}
-		// the sun
-		float sun = smoothstep(0.99985, 0.99992, mu);
-		c += disc * sun * clear;
-		// the moon, with its phase from the sun
-		float mm = dot(d, moon_dir);
-		if (mm > 0.9997) {
-			vec3 side = normalize(d - moon_dir * mm);
-			float r = sqrt(max(1.0 - mm * mm, 0.0)) / 0.0245;
-			vec3 n = normalize(moon_dir * -sqrt(max(1.0 - r * r, 0.0)) + side * r);
-			float lit = smoothstep(-0.05, 0.1, dot(-n, sun_dir));
-			float spots = 0.8 + 0.2 * cl_noise(side.xy * 900.0);
-			float edge = smoothstep(1.0, 0.94, r);
-			c = mix(c, vec3(1.6, 1.55, 1.4) * lit * spots + c * 0.4, edge * clear * smoothstep(-0.02, 0.03, moon_dir.y));
-		}
-		c += vec3(0.25, 0.3, 0.4) * exp(-(1.0 - mm) * 900.0) * clear * night;
+		// what is behind the air, from far to near; the light of the air is added to it
+		vec3 behind = vec3(0.0);
 		if (night > 0.0) {
-			c += stars(d) * night * clear * smoothstep(-0.02, 0.2, y) * (1.0 - smoothstep(0.75, 0.97, land_cloud.w));
+			behind += stars(d) * night * smoothstep(-0.02, 0.2, y);
 		}
+		behind += disc * smoothstep(0.99985, 0.99992, mu);
+		// a day sky hides what is faint
+		float far_light = mix(0.55, 1.0, night);
+		for (int i = 0; i < moon_count; i++) {
+			vec3 to = moons[i].xyz;
+			float wide = moons[i].w, mm = dot(d, to);
+			if (mm > 0.0) {
+				float r = length(d - to * mm) / wide;
+				if (r < 1.0) {
+					// the side that we see, with its phase from the sun
+					vec3 n = normalize(d - to * mm + 1e-7) * r - to * sqrt(max(1.0 - r * r, 0.0));
+					float lit = smoothstep(-0.05, 0.25, dot(n, sun_dir));
+					float spots = 1.0 + 0.7 * fbm(n * 2.2, 5, 83u + uint(i), 0.02);
+					vec3 tint = moon_tints[i].rgb / max(max(moon_tints[i].r, moon_tints[i].g), moon_tints[i].b);
+					behind = mix(behind, mix(vec3(1.0), tint, 0.6) * (1.1 * lit * spots + 0.006) * far_light, smoothstep(1.0, 0.96, r));
+				}
+				// its light in the air
+				behind += vec3(0.25, 0.3, 0.4) * 0.35 * moon_tints[i].w * exp(-max(length(d - to * mm) - wide, 0.0) * 28.0) * night;
+			}
+		}
+		vec4 arc = ring_at(d);
+		behind = mix(behind, arc.rgb * 0.55 * far_light, arc.a);
+		// low in the sky, and in clouds and dust, less comes through
+		c += behind * clear * smoothstep(-0.02, 0.06, y) * (1.0 - smoothstep(0.75, 0.97, land_cloud.w));
 	}
 	c += vec3(0.85, 0.88, 1.0) * flash * (0.4 + 0.6 * up);
 	COLOR = c;

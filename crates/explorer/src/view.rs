@@ -138,6 +138,8 @@ pub struct Stand {
     pub eyes: f32,
     /// The clock of the land in seconds: the weather, the wind and the animals follow it
     pub clock: f64,
+    /// The date: where the moons are
+    pub date: Time,
     /// The time of the day, 0 to 1
     pub day: f32,
     /// The weather that the menu holds
@@ -342,7 +344,7 @@ impl View {
                 a.push(format!("--spot={la},{lo}"));
             }
             if let Some(s) = stand {
-                a.extend([format!("--walk={:.2},{:.2}", s.at.x, s.at.y), format!("--look={:.2},{:.2}", s.look.0, s.look.1), format!("--eyes={:.2}", s.eyes), format!("--time={:.2}", s.clock)]);
+                a.extend([format!("--walk={:.2},{:.2}", s.at.x, s.at.y), format!("--look={:.2},{:.2}", s.look.0, s.look.1), format!("--eyes={:.2}", s.eyes), format!("--time={:.2}", s.clock), format!("--date={}", s.date.date())]);
                 if let Some(k) = s.weather {
                     a.push(format!("--weather={}", format!("{k:?}").to_lowercase()));
                 }

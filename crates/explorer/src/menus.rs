@@ -115,10 +115,10 @@ impl Menu {
                 all
             }
             Menu::Worlds => vec![
-                item("Next", &format!("no. {}", s.view.world.saturating_add(1)), Cmd::World(1)),
+                item(&format!("Next: No. {}", s.view.world.saturating_add(1)), "", Cmd::World(1)),
+                item("Previous", "", Cmd::Back),
                 item("Random", "", Cmd::RandomWorld),
-                item("Closest", "to what is selected, or here", Cmd::Closest),
-                item("Previous", "the view before (B)", Cmd::Back),
+                item("Closest", "", Cmd::Closest),
             ],
             Menu::View => vec![
                 item("Show", s.view.mode.label(), Cmd::Open(Menu::Show)),

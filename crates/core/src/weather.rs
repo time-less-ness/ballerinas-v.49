@@ -209,11 +209,9 @@ fn look(land: u64, b: &Biome, time: f64, force: Option<Kind>) -> Look {
     Look::of(a).mix(Look::of(z), t)
 }
 
-/// The direction to the sun. East is +x, north is -z. The latitude comes from the point on the planet; the
-/// season from the seed.
-pub fn sun(land: u64, b: &Biome, hour: f32) -> Vec3 {
-    let lat = libm::asinf(b.at.z.clamp(-1.0, 1.0)) * 0.6;
-    let decl = (u01(mix(land ^ 0x5011)) as f32 - 0.5) * 0.6;
+/// The direction to the sun. East is +x, north is -z. The latitude and the season are those of the planet.
+pub fn sun(b: &Biome, hour: f32) -> Vec3 {
+    let (lat, decl) = (libm::asinf(b.at.z.clamp(-1.0, 1.0)), b.season);
     let h = (hour - 0.5) * std::f32::consts::TAU;
     let (sh, ch) = (libm::sinf(h), libm::cosf(h));
     let (sl, cl, sd, cd) = (libm::sinf(lat), libm::cosf(lat), libm::sinf(decl), libm::cosf(decl));
@@ -235,7 +233,7 @@ pub fn sky_as(land: u64, biome: &Biome, time: f64, force: Option<Kind>) -> Sky {
     let (kind, next, change) = spell(land, biome, time, force);
     let l = look(land, biome, time, force);
     let hour = hour(biome, time);
-    let sun = sun(land, biome, hour);
+    let sun = sun(biome, hour);
     // fog is thickest a little after sunrise
     let morning = libm::expf(-((hour - 0.29) / 0.1).powi(2));
     // the wind turns slowly round the usual direction, and is stronger and weaker: sines of different periods
