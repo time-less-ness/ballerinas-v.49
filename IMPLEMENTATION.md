@@ -996,6 +996,8 @@ a group on foot. Each body has mass: it rolls to turn, beats its wings harder to
 ray meets the surface, not at the end of a step, and one step ends where the ray is deepest in a round one. A surface
 nearer to the eye than 0.22 radii of its cloud, or 0.6 of the view, fades, so you never see it cut open. Jets and threads are
 soft lines and do not fade: the jet of the black hole is as bright from near as from far (`godot/shaders/space_glow.gdshader`).
+The tide of the core draws gas out, so a short way through space can be a long way through the cloud. Each step is so much
+shorter there (`pull`), or rays jump over the gas, and it has holes and cut ends that move with the eye.
 
 **Gas does not boil.** What is there and what we see are two things. Each nebula, shell, sheet and bundle of threads is made
 once as 64 x 64 x 64 voxels, on the graphics card, one cloud in a frame, and then it comes out of nothing slowly. A nebula is
@@ -1010,6 +1012,9 @@ two steps is not drawn. So each frame is complete: there is no mean of many fram
 Each cloud is drawn by itself, in a rectangle of one texture that is cut to the screen, and then all are laid together. A
 graphics card has many cores, but the clouds of one pixel wait for each other; clouds side by side do not
 (`crates/stage/src/scene/space/glow.rs`).
+
+**A large cloud has its name on its gas.** When a cloud is wider than the view, or its middle is out of the window, its name
+goes on a part of it that is in the window, bright gas first (`Gas::parts`). It stays on that part while you can see it.
 
 **Nothing appears in one frame.** A new mesh shares the pixels with the old one while they change, far plants come out
 of nothing slowly, and the ground moves from its coarse form to its fine form. This is a rule for all that we add

@@ -461,6 +461,20 @@ vec3 unwound(vec3 x, vec4 T) {
 	return vec3(c * g.x - s * g.y - T.x, s * g.x + c * g.y - T.y, x.z * (1.0 + 0.6 * abs(a)));
 }
 
+// How many times longer a short way `d` (of length 1) is in the cloud before the tide: the slope of `unwound`. A step must
+// be so much shorter, or it jumps over gas that the tide drew out: then there are holes that move with the eye.
+float pull(vec3 x, vec3 d, vec4 T) {
+	vec2 g = T.xy + x.xy;
+	float R = max(length(g), 1e-3), f = max(R * (R + T.w), 1e-6), k = tanh((turn_of(length(T.xy), T) - turn_of(R, T)) / 2.2);
+	float slide = (1.0 - k * k) * T.z * (R + 0.5 * T.w) / (f * sqrt(f));
+	vec2 e = g / R;
+	float out_ = dot(d.xy, e), along = dot(d.xy, vec2(-e.y, e.x)) + R * slide * out_;
+	float up_ = abs(d.z) * (1.0 + 1.32 * abs(k)) + 0.6 * abs(x.z * slide * out_);
+	return clamp(sqrt(out_ * out_ + along * along + up_ * up_), 1.0, 8.0);
+}
+// How far a place is out of the box of the cloud, in radii. (Not as a part of the box: that is far too much for a thin one.)
+float out_of(vec3 p, vec3 box) { return length(max(abs(p) - box, 0.0)); }
+
 // One cloud: its light, and what comes through it
 // ---- NEBULA, SHELL, SHEET and THREAD from voxels, and all others with the same kind of steps
 const float VOXELS = 64.0;
@@ -582,10 +596,11 @@ vec4 voxel_cloud(vec3 d, int i) {
 	float through = 1.0, old = 0.0, before = -1.5, amp = 0.55 * (0.3 + 0.8 * A.z);
 	for (int n = 0; n < 300 && through > 0.02 && t < t1; n++) {
 		vec3 x = from + way * t, p = x;
-		float edge_ = 1.0;
+		float edge_ = 1.0, pull_ = 1.0;
 		if (torn) {
 			edge_ = 1.0 - smoothstep(0.5, 1.0, length(x / limit));
 			p = own * unwound(x, tide);
+			pull_ = pull(x, way, tide);
 		}
 		vec3 u = p / box;
 		float out_ = max(max(abs(u.x), abs(u.y)), abs(u.z)), dot_ = px * max(b0 + t, 0.001);
@@ -600,10 +615,11 @@ vec4 voxel_cloud(vec3 d, int i) {
 			float skin = smoothstep(-1.1, -0.5, shape) * (1.0 - 0.95 * smoothstep(0.0, 0.5, shape));
 			// (shorter from near, where the same detail has more pixels)
 			float least = max(1.2 * dot_, 0.012 * clamp(sqrt(max(b0 + t, 0.0)), 0.3, 1.0)) * (1.0 + 4.0 * (1.0 - through));
-			dt = 1.0 / mix(1.0 / 0.09, 1.0 / min(least, 0.09), skin);
+			float most = 0.09 / pull_;
+			dt = 1.0 / mix(1.0 / most, 1.0 / min(least, most), skin);
 		} else {
 			nebula(p, i, haze, lay);
-			dt = 0.09 + 0.25 * (out_ - 1.0);
+			dt = (0.09 + 0.35 * out_of(p, box)) / pull_;
 		}
 		float w = 0.5 * (old + dt);
 		vec3 from_star = p - cloud_star[i].xyz;
@@ -719,8 +735,8 @@ vec4 voxel_film(vec3 d, int i) {
 		float least = max(1.2 * dot_, 0.012 * clamp(sqrt(max(b0 + t, 0.0)), 0.3, 1.0)) * (1.0 + 4.0 * (1.0 - through));
 		// where the sheet gives so little light that you can hardly see it, the steps are long
 		if (form == 4) least *= 1.0 + 6.0 * (1.0 - smoothstep(0.0, 0.06, V0.y * strong * cloud_at[i].w));
-		float most = 0.15 + 0.30 * max(length(p0 / box) - 1.0, 0.0);
-		float dt = min(min(least + 0.4 * clear, max(most, least)), t1 - t);
+		float pull_ = torn ? pull(from + way * t, way, tide) : 1.0, most = (0.15 + 0.35 * out_of(p0, box)) / pull_;
+		float dt = min(min(least + 0.4 * clear / pull_, max(most, least)), t1 - t);
 		vec3 x = from + way * (t + dt);
 		float edge_ = 1.0, hit = t + 0.5 * dt;
 		p1 = x;
@@ -897,8 +913,9 @@ vec4 voxel_line(vec3 d, int i) {
 			}
 		} else {
 			// where the thin gas is dense the steps are short too: it has fine detail
-			float most = 0.12 + 0.30 * max(length(p0 / box) - 1.0, 0.0), w = max(A.y, 0.7 * dot_);
+			float most = 0.12 + 0.35 * out_of(p0, box), w = max(A.y, 0.7 * dot_);
 			dt = min(0.012 + 0.4 * max(V0.x - 1.5 * w, 0.0), 1.0 / mix(1.0 / most, 1.0 / 0.035, smoothstep(0.0, 0.6, V0.y))) * (1.0 + 3.0 * (1.0 - through));
+			if (torn) dt /= pull(from + way * t, way, tide);
 		}
 		dt = min(max(dt, 1.2 * dot_ + 1e-12), t1 - t);
 		vec3 x = from + way * (t + dt), tint = vec3(0.0);
@@ -1059,7 +1076,9 @@ vec4 voxel_rest(vec3 d, int i) {
 				dt = min(dt, least + 0.3 * so * off);
 			}
 		}
-		dt = min(max(min(dt, 0.35), 1.2 * dot_ + 1e-12), t1 - t);
+		dt = min(dt, 0.35);
+		if (torn) dt /= pull(from + way * t, way, tide);
+		dt = min(max(dt, 1.2 * dot_ + 1e-12), t1 - t);
 		vec3 x = from + way * (t + dt), tint = vec3(0.0);
 		float edge_ = 1.0, hit = t + 0.5 * dt;
 		p1 = x;

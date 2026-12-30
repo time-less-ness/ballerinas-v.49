@@ -630,6 +630,26 @@ impl Gas {
         }
         ss(0.0, 0.25, best)
     }
+    /// Places in its gas, in metres from the middle, where its name can be when the middle is out of the window.
+    /// And how far each is from the star that lights it, in radii: near it the gas is bright.
+    pub fn parts(&self) -> Vec<(DVec3, f64)> {
+        let h = self.half;
+        let line = |axis: Vec3| [-0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75].map(|k| axis * k).to_vec();
+        let own: Vec<Vec3> = match &self.form {
+            // along its bones, where there is gas
+            Form::Nebula(f) => self.bones.iter().flat_map(|b| [0.0, 0.33, 0.67, 1.0].map(|k| b.a.lerp(b.b, k) * vec3(1.0, 1.0, f.squash))).filter(|p| self.shape(*p) > 0.0).collect(),
+            Form::Sheet(_) => [-0.6, -0.3, 0.0, 0.3, 0.6].iter().flat_map(|x| [-0.5, 0.0, 0.5].map(|y| vec3(x * h.x, y * h.y, 0.0))).collect(),
+            Form::Shell(_) => Vec3::AXES.iter().flat_map(|a| [*a * h, -*a * h]).collect(),
+            Form::Thread(_) | Form::Wake(_) => line(Vec3::X),
+            Form::Jet(_) => line(Vec3::Z),
+            Form::Disc(_) | Form::Core => vec![Vec3::ZERO],
+        };
+        let lights: Vec<Vec3> = std::iter::once(self.star).chain(self.suns.iter().filter(|s| s.w > 0.0).map(|s| s.truncate())).collect();
+        own.into_iter().map(|p| {
+            let dark = if let Form::Nebula(_) = self.form { lights.iter().map(|s| s.distance(p)).fold(f32::MAX, f32::min) } else { 0.0 };
+            (self.wind((self.turn.transpose() * p).as_dvec3() * self.radius, 1.0), dark as f64)
+        }).collect()
+    }
     fn holds(&self, d: DVec3) -> bool {
         self.unwound(d).length() < self.radius && self.shape(self.own(d)) > -0.2
     }
@@ -936,6 +956,26 @@ mod tests {
             part.push(wound as f64 / n as f64);
         }
         assert!(part[0] > 0.6 && part[4] < 0.05 && part.windows(2).all(|w| w[0] >= w[1]), "{part:?}");
+    }
+
+    /// The user: a red cloud of 255 ly filled the window and had no name. Its name goes on its gas, so there must be
+    /// places for it.
+    #[test]
+    fn a_name_has_a_place_in_the_gas() {
+        let g = Galaxy::load(&crate::catalogue::formulas());
+        let all = g.gas_near(1, &Spot::from_ly(DVec3::new(1378.0, 382.8, -52.7)), MADE * 1e18).0;
+        let c = all.iter().find(|c| &*c.item == "gas land with a storm of dark globules" && (c.radius / LIGHT_YEAR - 127.5).abs() < 0.1).expect("the cloud of the user");
+        assert!(c.parts().len() > 5);
+        let (mut n, mut none) = (0, 0);
+        for c in all.iter().filter(|c| matches!(c.form, Form::Nebula(_))) {
+            n += 1;
+            none += c.parts().is_empty() as i32;
+            for (p, _) in c.parts() {
+                assert!(c.holds(p), "{}: a name out of the gas", c.item);
+            }
+        }
+        println!("{none} of {n} nebulae have no place for a name");
+        assert!(n > 10 && none * 10 < n, "{none} of {n}");
     }
 
     /// The user: too many, all on the plane, and in all directions also at the edge

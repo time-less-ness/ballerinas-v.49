@@ -27,7 +27,8 @@ fn on_name(m: DVec2, p: DVec2, edge: f64, high: f32) -> bool {
 fn close(t: &Thing, d: DVec3, way: DVec3, away: f64) -> f32 {
     let near = 1.0 - smooth(6.0, 90.0, away) as f32;
     match &t.about {
-        About::Cloud(g) => near.max(g.under(d, way)),
+        // its name can be on a part of it: from there to its middle
+        About::Cloud(g) => near.max(g.under(if let What::Spot(s) = &t.what { d + g.spot.minus(s) } else { d }, way)),
         _ => near,
     }
 }
@@ -86,6 +87,8 @@ struct Thing {
 pub struct Marks {
     all: Vec<Thing>,
     names: HashMap<u64, (String, String)>,
+    /// The part of a large cloud that has its name (`Gas::parts`): it stays there while that part is in the window
+    parts: HashMap<u64, usize>,
 }
 
 impl Marks {
@@ -152,15 +155,39 @@ impl Marks {
         // clouds
         if (0.05..9000.0).contains(&ly) {
             let look = Look { eye: *eye, target: *target, far: gaze.far, ahead: -gaze.back(), corner: 1.0 };
-            let mut row: Vec<(f64, &Gas)> = stars.clouds().filter(|c| sight::seen(c, &look) > 0.2 && c.radius < 2.0 * gaze.far && c.radius > 0.02 * gaze.far).map(|c| (off(&c.spot) - 9000.0 * c.radius / c.spot.minus(eye).length(), c)).filter(|r| r.0.is_finite()).collect();
+            let inside = |d: DVec3| gaze.seen(d, high).filter(|p| p.x.abs() < half.x && p.y.abs() < half.y).map(|p| p.length());
+            let mut row: Vec<(f64, &Gas, usize, Spot)> = stars.clouds().filter(|c| sight::seen(c, &look) > 0.2 && c.radius > 0.02 * gaze.far).filter_map(|c| {
+                let d = c.spot.minus(eye);
+                let first = 9000.0 * c.radius / d.length();
+                if let Some(off) = inside(d).filter(|_| c.radius < 2.0 * gaze.far) {
+                    return Some((off - first, c, 0, c.spot));
+                }
+                // Wider than the view, or its middle is out of the window: the name goes on gas that is in the window.
+                // Not on gas so near that it fades (`near_eye` in space_glow.gdshader).
+                let near = (0.22 * c.radius).min(0.6 * gaze.far);
+                // Bright gas first, then what is near the middle of the window.
+                let all: Vec<(f64, usize, Spot)> = c.parts().into_iter().enumerate().filter_map(|(k, (p, dark))| {
+                    let d = d + p;
+                    inside(d).filter(|_| d.length() > near).map(|off| (off + dark * half.length(), k + 1, c.spot.plus(p)))
+                }).collect();
+                let held = self.parts.get(&c.seed).and_then(|h| all.iter().find(|a| a.1 == *h));
+                let (off, k, spot) = *held.or_else(|| all.iter().min_by(|a, b| a.0.total_cmp(&b.0)))?;
+                Some((off - first, c, k, spot))
+            }).collect();
             row.sort_by(|a, b| a.0.total_cmp(&b.0));
-            for (_, c) in row.into_iter().take(30) {
+            self.parts.clear();
+            for (_, c, part, spot) in row.into_iter().take(30) {
                 if out.len() >= MOST / 2 + 1 {
                     break;
                 }
-                if free(c.spot.minus(eye)) {
+                if free(spot.minus(eye)) {
                     let name = &names.entry(c.seed).or_insert_with(|| (cloud_name(n, c.seed, &zone(&c.spot)), String::new())).0;
-                    out.push(Thing { key: c.seed, title: name.clone(), note: format!("{}, {} ly", c.item, number(2.0 * c.radius / LIGHT_YEAR)), what: What::Spot(c.spot), radius: c.radius * 0.5, goal: Goal::Point(c.spot, 3.0 * c.radius), about: About::Cloud(Box::new(c.clone())) });
+                    // a name that goes to another part fades out here and in there: another key
+                    let (key, radius) = if part == 0 { (c.seed, c.radius * 0.5) } else { (seed(&[c.seed, part as u64]), 0.0) };
+                    if part > 0 {
+                        self.parts.insert(c.seed, part);
+                    }
+                    out.push(Thing { key, title: name.clone(), note: format!("{}, {} ly", c.item, number(2.0 * c.radius / LIGHT_YEAR)), what: What::Spot(spot), radius, goal: Goal::Point(c.spot, 3.0 * c.radius), about: About::Cloud(Box::new(c.clone())) });
                 }
             }
         }
