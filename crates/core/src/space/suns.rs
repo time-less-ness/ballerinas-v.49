@@ -36,6 +36,8 @@ pub const BANDS: [Band; 4] = [
 ];
 /// The band that has planets with life
 pub const SUNLIKE: usize = 2;
+/// Cells of the largest band from the core to the end of the bulge: 25 000 ly. Farther out it has nearly no stars.
+const BULGE: i64 = 24;
 /// Most stars in one cell: the core is full of stars, and nobody can count them
 const MOST: u32 = 24;
 
@@ -182,7 +184,9 @@ impl Galaxy {
     }
     /// The brightest band in the whole galaxy
     pub fn supergiants(&self) -> Vec<Sun> {
-        let cells: Vec<[i64; 3]> = (0..80_000).map(|k| [k % 100, k / 100 % 100, 46 + k / 10_000]).collect();
+        // the disc is 8 cells high; the bulge is a ball, and it goes on far over the disc: with no ball it has a flat top
+        let near = |c: &[i64; 3]| (46..54).contains(&c[2]) || c.iter().map(|v| (2 * v - 99).pow(2)).sum::<i64>() < (2 * BULGE).pow(2);
+        let cells: Vec<[i64; 3]> = (0..1_000_000).map(|k| [k % 100, k / 100 % 100, k / 10_000]).filter(near).collect();
         self.suns_of(0, &cells)
     }
     /// The star of an address, see `Sun::address`
@@ -266,6 +270,23 @@ mod tests {
         for bad in ["", "1.2.3", "1.2.3#x", "5210.6886#1", "99999.1.1#1", "521x.6886.5001#1"] {
             assert!(g.sun(bad).is_none(), "{bad}");
         }
+    }
+
+    /// Over the core there are fewer and fewer stars, and no height where they all stop
+    #[test]
+    fn the_bulge_has_no_flat_top() {
+        let g = Galaxy::load(&crate::catalogue::formulas()).without_map();
+        let t = std::time::Instant::now();
+        let all = g.supergiants();
+        let mut high = [0; 13];
+        for p in all.iter().map(|s| s.spot.ly()).filter(|p| p.x.hypot(p.y) < 6000.0) {
+            high[((p.z.abs() / 2000.0) as usize).min(12)] += 1;
+        }
+        println!("{} stars, {:.0} ms; for each 2000 ly over the core: {high:?}", all.len(), t.elapsed().as_secs_f64() * 1e3);
+        for k in 1..5 {
+            assert!(high[k] < high[k - 1] && high[k] * 6 > high[k - 1], "{high:?}");
+        }
+        assert!(high[11] + high[12] < 10, "{high:?}");
     }
 
     #[test]
