@@ -316,6 +316,18 @@ impl Explorer {
     pub fn far(&self) -> f64 {
         self.a().space.as_ref().map_or(0.0, |s| s.cam.now.far)
     }
+    /// Goes near a star that has no system: it is not in the middle
+    pub fn go_lone(&mut self) -> bool {
+        let Some(p) = self.space().and_then(|s| s.a_lone()).map(|s| s.0.spot.ly()) else { return false };
+        let v = View { at: At::Point([p.x + 0.001, p.y, p.z + 0.001]), far: Some(0.02 * LIGHT_YEAR), look: Some((25.0, 20.0)), ..self.view().clone() };
+        self.it.as_mut().unwrap().change(v);
+        true
+    }
+    /// The place in the window of the star with no system that is nearest to the target
+    pub fn a_lone(&self) -> Option<Vector2> {
+        let half = self.a().size() / 2.0;
+        self.space()?.a_lone()?.1.map(|p| half + Vector2::new(p.x as f32, p.y as f32))
+    }
     pub fn farther(&self) -> f64 {
         self.far() / self.a().mark_far
     }
@@ -1035,7 +1047,14 @@ impl App {
     fn go(&mut self, at: Vector2) {
         if self.in_space() {
             let p = at - self.size() / 2.0;
-            if let Some((_, goal, found)) = self.space.as_ref().unwrap().under(DVec2::new(p.x as f64, p.y as f64)) {
+            let p = DVec2::new(p.x as f64, p.y as f64);
+            // a star of a cluster has no name and no card
+            if let Some(goal) = self.space.as_ref().unwrap().lone_goal(p) {
+                self.visit(&goal);
+                self.selected = None;
+                self.hud.card.close();
+                self.name_space();
+            } else if let Some((_, goal, found)) = self.space.as_ref().unwrap().under(p) {
                 self.visit(&goal);
                 // after the start of the flight, or the thing that we leave would take its place
                 self.selected = Some(found);

@@ -124,8 +124,7 @@ impl Marks {
             let z = zone(&s.sun.spot);
             let own = StarName::new(n, s.sun.seed, &z);
             if free(from) {
-                let planets = s.planets();
-                let note = format!("{}, {planets} planet{}", s.sun.kind(), if planets == 1 { "" } else { "s" });
+                let note = format!("{}{}", s.sun.kind(), s.planets_text());
                 out.push(Thing { key: s.sun.seed, title: own.text.clone(), note, what: What::Star, radius: s.sun.metres(), goal: Goal::Star(Box::new(s.sun.clone()), true), about: About::Star(Box::new(s.sun.clone())) });
             }
             // the living one first, then the large ones, then moons
@@ -214,9 +213,8 @@ impl Marks {
                 if free(s.spot.minus(eye)) {
                     let (name, note) = names.entry(s.seed).or_insert_with(|| {
                         let y = g.system(s);
-                        let planets = y.planets();
                         let life = if y.living().is_some() { ", life" } else { "" };
-                        (StarName::new(n, s.seed, &zone(&s.spot)).text, format!("{}, {planets} planet{}{life}", s.kind(), if planets == 1 { "" } else { "s" }))
+                        (StarName::new(n, s.seed, &zone(&s.spot)).text, format!("{}{}{life}", s.kind(), y.planets_text()))
                     });
                     out.push(Thing { key: s.seed, title: name.clone(), note: note.clone(), what: What::Spot(s.spot), radius: s.metres(), goal: Goal::Star(Box::new(s.clone()), false), about: About::Star(Box::new(s.clone())) });
                 }
@@ -291,6 +289,14 @@ impl Marks {
             let z = { let p = c.spot.ly(); n.zone_at(p.x, p.y) };
             let title = &self.names.entry(c.seed).or_insert_with(|| (cloud_name(n, c.seed, &z), String::new())).0;
             (title == name).then(|| Found { title: title.clone(), note: format!("{}, {} ly", c.item, number(2.0 * c.radius / LIGHT_YEAR)), about: About::Cloud(Box::new(c.clone())) })
+        })
+    }
+    /// A point of the window is on a name, or on the place that it belongs to
+    pub fn on_mark(&self, system: Option<&System>, eye: &Spot, gaze: &Gaze, time: Time, high: f32, at: DVec2) -> bool {
+        let px = crate::camera::pixel(1.0, high) as f64;
+        self.all.iter().any(|t| {
+            let Some(d) = self.from_eye(t, system, eye, time) else { return false };
+            gaze.seen(d, high).is_some_and(|p| p.distance(at) < NEAR || on_name(at, p, t.radius / d.length().max(1.0) / px, high))
         })
     }
     /// The named thing at a point of the window: from the eye, and the way to it. It is the one whose name grows most when

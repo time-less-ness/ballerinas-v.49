@@ -20,6 +20,10 @@ enum Step {
     Drag(Vector2, Vector2),
     Fingers(Vector2),
     Pinch(f32),
+    /// Go near a star with no system, and a pinch on it
+    GoLone,
+    PinchLone(f32),
+    ClickLone,
     Click(Vector2),
     /// A click on a name in space
     ClickName,
@@ -136,6 +140,14 @@ fn space() -> Vec<Step> {
         Do(Cmd::Mode(Mode::Space)), Wait(10),
         // the card stays with the cloud that was clicked
         Key(self::Key::KEY_7), Wait(400), Key(self::Key::KEY_5), Wait(400), See("a cloud has a name", |e| e.a_cloud().is_some()), ClickCloud, Wait(3), See("a click selects a cloud", |e| e.selected().is_some_and(|s| s.1)),
+        GoLone, Wait(30), See("a star with no system is near", |e| e.a_lone().is_some()),
+        ClickLone, Wait(400), See("a click flies to that star", |e| e.space().is_some_and(|s| s.lone().is_some_and(|l| (40.0..80.0).contains(&(s.cam.now.far / l.metres()))))),
+        GoLone, Wait(400),
+    ]);
+    s.extend((0..34).flat_map(|_| [PinchLone(1.5), Wait(12)]));
+    s.extend([
+        Wait(60), See("the zoom comes to that star, and not into it", |e| e.space().is_some_and(|s| s.lone().is_some_and(|l| (1.0..3.0).contains(&(s.cam.now.far / l.metres()))))),
+        Key(self::Key::KEY_5), Wait(400), ClickCloud, Wait(3),
         Key(self::Key::I), Wait(20), See("the card of the cloud", |e| e.card_open() && e.selected().is_some_and(|s| s.1)), Key(self::Key::I),
         Do(Cmd::RandomWorld), Wait(5),
     ]);
@@ -225,6 +237,19 @@ impl Robot {
                 e.set_factor(*f);
                 Input::singleton().parse_input_event(&e);
             }
+            Step::GoLone => if !app.go_lone() {
+                self.faults.push("no star with no system".into());
+            },
+            Step::PinchLone(f) => if let Some(at) = app.a_lone() {
+                let mut e = InputEventMagnifyGesture::new_gd();
+                e.set_factor(*f);
+                e.set_position(at);
+                Input::singleton().parse_input_event(&e);
+            },
+            Step::ClickLone => if let Some(at) = app.a_lone() {
+                button(at, true);
+                button(at, false);
+            },
             Step::Click(at) => {
                 button(*at, true);
                 button(*at, false);

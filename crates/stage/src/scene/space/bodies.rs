@@ -4,7 +4,7 @@ use super::*;
 use crate::camera::pixel;
 use ballerinas_core::biome::sea_level;
 use ballerinas_core::galaxy::Galaxy;
-use ballerinas_core::space::suns::heat_colour;
+use ballerinas_core::space::suns::{heat_colour, Spark, SUN_RADIUS};
 use ballerinas_core::space::system::Body;
 use glam::Vec3;
 use std::f64::consts::TAU;
@@ -38,6 +38,24 @@ impl Ball {
         self.set("full", full.to_variant());
         self.set("px", pixel(1.0, high).to_variant());
     }
+    /// How a star looks: its colour, its grain
+    fn star(&mut self, heat: f64, metres: f64, seed: u64) {
+        self.set("tint", v(heat_colour(heat)).to_variant());
+        self.set("seed", (seed as i32 & 0xffff).to_variant());
+        // a giant has few and large bubbles
+        self.set("grain", ((90.0 / (metres / SUN_RADIUS).powf(0.45)).clamp(7.0, 90.0) as f32).to_variant());
+    }
+    /// A star at `from` the eye: a point with a glare far away, a ball near it. `light`: its brightness for the eye.
+    fn shine(&mut self, from: DVec3, r: f64, light: f64, px: f64, high: f32, t: Time) {
+        let away = from.length();
+        let glare = 3.0 + 16.0 * smooth(12.0, 30.0, (1.0 + light).log2()) + 0.6 * r / away / px;
+        let unit = r.max(2.0 * px * away);
+        self.place(from, unit, ((r + 9.0 * glare * px * away) / unit).max(1.5), high);
+        self.set("real", ((r / unit) as f32).to_variant());
+        self.set("wide_px", ((unit / away / px) as f32).to_variant());
+        self.set("bright", (light as f32).to_variant());
+        self.set("time", ((t.swing(1e6) * 0.01) as f32).to_variant());
+    }
     fn order(&mut self, k: i32) {
         if self.order != k {
             self.order = k;
@@ -66,6 +84,8 @@ pub struct Bodies {
     quad: Gd<ArrayMesh>,
     looks: [Gd<ShaderMaterial>; 3],
     sets: Vec<Set>,
+    /// The stars with no system that are near
+    lone: Vec<Ball>,
     hole: Ball,
     hole_wide: f64,
 }
@@ -76,7 +96,15 @@ impl Bodies {
         let mut hole = Ball::new(root, &quad, material("space_hole")?);
         // the disc of the hole leans, so that it is not flat in the first view; the jet goes along the same pole
         hole.set("pole", turn(ballerinas_core::space::gas::hole_pole()).to_variant());
-        Ok(Bodies { root: root.clone(), quad, looks: [material("space_body")?, material("space_sun")?, material("space_line")?], sets: vec![], hole, hole_wide: g.hole() })
+        let looks = [material("space_body")?, material("space_sun")?, material("space_line")?];
+        let lone = (0..super::stars::BALLS).map(|_| {
+            let mut b = Ball::new(root, &quad, looks[1].duplicate_resource());
+            // before all planets are drawn
+            b.order(-25);
+            b.node.set_visible(false);
+            b
+        }).collect();
+        Ok(Bodies { root: root.clone(), quad, looks, lone, sets: vec![], hole, hole_wide: g.hole() })
     }
 
     /// The old system fades away while the new one comes
@@ -88,10 +116,7 @@ impl Bodies {
         let copy = |m: &Gd<ShaderMaterial>| m.duplicate_resource();
         let mut sun = Ball::new(&mut root, &self.quad, copy(&self.looks[1]));
         let c = heat_colour(s.sun.heat);
-        sun.set("tint", v(c).to_variant());
-        sun.set("seed", (s.sun.seed as i32 & 0xffff).to_variant());
-        // a giant has few and large bubbles
-        sun.set("grain", ((90.0 / s.sun.radius.powf(0.45)).clamp(7.0, 90.0) as f32).to_variant());
+        sun.star(s.sun.heat, s.sun.metres(), s.sun.seed);
         let all = s.bodies.iter().map(|b| {
             let mut ball = Ball::new(&mut root, &self.quad, copy(&self.looks[0]));
             paint(&mut ball, b, c);
@@ -108,15 +133,16 @@ impl Bodies {
     }
 
     /// How much light comes from the things in the window, 0 to 1
-    pub fn light(&self, s: Option<&System>, eye: &Spot, gaze: &Gaze, t: Time) -> f64 {
-        let Some(s) = s else { return 0.0 };
-        let from = s.sun.spot.minus(eye);
+    pub fn light(&self, s: Option<&System>, lone: &[(Spark, f64)], eye: &Spot, gaze: &Gaze, t: Time) -> f64 {
         let part = |d: DVec3, r: f64| {
             let wide = (r / d.length().max(r)).asin();
             let off = (d.normalize().dot(-gaze.back())).clamp(-1.0, 1.0).acos();
             smooth(0.015, 0.30, wide) * (1.0 - smooth(0.55, 0.95, off - wide))
         };
-        let mut sum = part(from, s.sun.metres()) * 1.2;
+        let alone = lone.iter().map(|(l, there)| part(l.spot.minus(eye), l.metres()) * 1.2 * there).sum::<f64>();
+        let Some(s) = s else { return alone.min(1.0) * 0.85 };
+        let from = s.sun.spot.minus(eye);
+        let mut sum = alone + part(from, s.sun.metres()) * 1.2;
         for (k, b) in s.bodies.iter().enumerate() {
             let at = s.at(k, t);
             // only the side with the sun
@@ -127,7 +153,7 @@ impl Bodies {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn update(&mut self, now: Option<&System>, eye: &Spot, gaze: &Gaze, t: Time, power: f64, high: f32, fine: f32, dt: f64) {
+    pub fn update(&mut self, now: Option<&System>, lone: &[(Spark, f64)], eye: &Spot, gaze: &Gaze, t: Time, power: f64, high: f32, fine: f32, dt: f64) {
         let px = pixel(1.0, high) as f64;
         self.sets.retain_mut(|s| {
             s.there = (s.there + if s.goes { -dt } else { dt } / 0.5).clamp(0.0, 1.0);
@@ -140,6 +166,16 @@ impl Bodies {
             !over
         });
         debug_assert!(now.is_none() || self.sets.last().is_some_and(|s| !s.goes));
+        for (k, ball) in self.lone.iter_mut().enumerate() {
+            let star = lone.get(k).filter(|l| l.1 > 0.0);
+            ball.node.set_visible(star.is_some());
+            if let Some((s, there)) = star {
+                let from = s.spot.minus(eye);
+                ball.star(s.heat, s.metres(), s.bright.to_bits() >> 20);
+                ball.shine(from, s.metres(), s.bright / (from.length() / LIGHT_YEAR).powi(2) * power, px, high, t);
+                ball.set("there", (*there as f32).to_variant());
+            }
+        }
         // the hole
         let d = Spot::CORE.minus(eye);
         let there = smooth(1.5, 6.0, 15.0 * self.hole_wide / d.length() / px);
@@ -161,13 +197,7 @@ impl Set {
         // the star: a point of the sky far away, so it takes over from space_stars with the same light
         let ly = away / LIGHT_YEAR;
         let bright = s.sun.bright / (ly * ly) * power;
-        let glare = 3.0 + 16.0 * smooth(12.0, 30.0, (1.0 + bright).log2()) + 0.6 * r / away / px;
-        let unit = r.max(2.0 * px * away);
-        self.sun.place(from, unit, ((r + 9.0 * glare * px * away) / unit).max(1.5), high);
-        self.sun.set("real", ((r / unit) as f32).to_variant());
-        self.sun.set("wide_px", ((unit / away / px) as f32).to_variant());
-        self.sun.set("bright", (bright as f32).to_variant());
-        self.sun.set("time", ((t.swing(1e6) * 0.01) as f32).to_variant());
+        self.sun.shine(from, r, bright, px, high, t);
         // no fade with time for the light: the point goes at the same distance
         let part = 1.0 - smooth(0.05, 0.1, ly);
         self.sun.set("there", (part as f32).to_variant());

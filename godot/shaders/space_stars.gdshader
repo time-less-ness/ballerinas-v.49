@@ -1,5 +1,5 @@
 // Stars as points. VERTEX is the place from the middle of the layer, in units of the layer; UV.x is log10 of the
-// brightness in Suns. The eye is at the origin of the scene.
+// brightness in Suns, COLOR.a is the radius (`Points::add` in stars.rs). The eye is at the origin of the scene.
 shader_type spatial;
 render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, blend_add, fog_disabled;
 
@@ -12,6 +12,7 @@ uniform float power = 5000.0;   // brightness 1 is the faintest star that shows
 uniform float there = 1.0;
 uniform sampler2D glow : filter_nearest, repeat_disable;       // its fourth number: the dust in front (space_glow.gdshader)
 uniform float view = 1.0;       // how wide the view is, in light years
+uniform float ball = 0.0;       // stars with no system: the slope of one pixel, and their balls come later. 0: stars with planets
 uniform float fine = 1.0;       // pixels of the window for each pixel of the design
 // the black hole (crates/stage/src/scene/space/mod.rs): its way from the eye, z up, and its radius; its distance. Light years.
 global uniform vec4 hole_lens;
@@ -48,7 +49,9 @@ void vertex() {
 		span = max(size * 2.0 + 1.0, 2.0 * flare + 1.0);
 		float light = smoothstep(0.35, 6.0, m + 0.35) * 0.95;
 		light *= 1.0 - smoothstep(0.75, 1.0, distance(VERTEX, target) / reach);
-		light *= smoothstep(0.05, 0.1, ly);         // nearer: space_sun draws it
+		// nearer: space_sun draws it. A star with no system stays a point until its disc is about a pixel (`BALL` in stars.rs)
+		float disc = ball > 0.0 ? pow(10.0, COLOR.a * 7.0 - 3.0) * 7.3535e-8 / max(ly, 1e-20) / ball : 0.0;
+		light *= ball > 0.0 ? 1.0 - smoothstep(0.7, 2.0, disc) : smoothstep(0.05, 0.1, ly);
 		// A star behind the hole shows in two places: farther out from it and brighter, and inside the ring at the other
 		// side, fainter (`inner`). A lens of one mass.
 		vec3 u = v / max(far, 1e-20), h = vec3(hole_lens.x, hole_lens.z, -hole_lens.y);

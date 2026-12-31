@@ -346,7 +346,7 @@ mod tests {
             }
         }
         assert!(t.len() > 10_000);
-        assert_eq!((crate::GENERATOR, text_hash(&t)), (1, 7671500138658628648));
+        assert_eq!((crate::GENERATOR, text_hash(&t)), (2, 3468720117232577456));
     }
 
     /// devtools/walk.py prints these numbers, and README section 15 uses them

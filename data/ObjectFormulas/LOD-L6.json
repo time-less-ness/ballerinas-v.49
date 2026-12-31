@@ -7,7 +7,8 @@
    "math": [
     "a_i     = a_1 · ratio^(i + jitter · (u − 0.5))          keep a gap of 8 Hill radii",
     "clear   = a_1 · sqrt(young / 3) if young > 3 Suns;  young = M^3.5     a bright star clears more room before planets form; the last one stays inside 2000 AU",
-    "lava    = a rock hotter than 1200 K",
+    "count   = how many of the places have a planet, from the inside:  95 % of stars to 0.8 Suns have 1 to 8, 90 % to 1.5 have 1 to 12, 70 % to 3 have 1 to 8, 20 % to 12 have 1 to 4, 5 % of heavier ones have 1 to 3. A planet with life is always there",
+    "lava    = a rock hotter than 1200 K;  a supergiant boils half of them away",
     "period  = 2π · sqrt(a³ / (G · M))", "E       from  E − e · sin(E) = 2πt / period + phase     (5 Newton steps)",
     "place   = (a (cos E − e), a sqrt(1 − e²) sin E), then turn by tilt, node and peri",
     "kind_i  = rock if a < frost, else giant with chance giants;  frost = 2.7 AU · sqrt(brightness)",

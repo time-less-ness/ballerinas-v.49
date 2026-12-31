@@ -152,9 +152,33 @@ impl System {
     pub fn planets(&self) -> usize {
         self.bodies.iter().filter(|b| b.moon.is_none()).count()
     }
+    /// What comes after the kind of a star: ", 1 planet", ", 7 planets", or nothing
+    pub fn planets_text(&self) -> String {
+        match self.planets() {
+            0 => String::new(),
+            1 => ", 1 planet".into(),
+            n => format!(", {n} planets"),
+        }
+    }
+    /// Which planet this is, from the inside: 1 is the first. Its address can have a larger number, if a star took some.
+    pub fn rank(&self, b: &Body) -> usize {
+        self.bodies.iter().filter(|o| o.moon.is_none() && o.index <= b.index).count()
+    }
     pub fn living(&self) -> Option<usize> {
         self.bodies.iter().position(|b| b.living.is_some())
     }
+}
+
+/// How many planets a star has. (Suns, up to; the chance that it has some; the most of them.) Small stars nearly all have
+/// some. The strong light of a heavy star blows the disc away before planets can grow, so there they are rare finds.
+const PLANETS: [(f64, f64, usize); 5] = [(0.8, 0.95, 8), (1.5, 0.90, 12), (3.0, 0.70, 8), (12.0, 0.20, 4), (f64::INFINITY, 0.05, 3)];
+/// No planet is farther out, AU
+const FARTHEST: f64 = 2000.0;
+
+fn planet_count(star: u64, mass: f64) -> usize {
+    let lot = |k: &str| u01(seed(&[star, text_hash(k)]));
+    let (_, chance, most) = PLANETS.into_iter().find(|p| mass < p.0).unwrap_or(PLANETS[4]);
+    if lot("has planets") < chance { 1 + (lot("planets") * most as f64) as usize } else { 0 }
 }
 
 impl Galaxy {
@@ -167,18 +191,33 @@ impl Galaxy {
         let plane = DQuat::from_rotation_z(TAU * lot("plane")) * DQuat::from_rotation_x((25.0 * lot("lean")).to_radians());
         let (first, ratio, jitter) = (v("first"), v("ratio"), v("jitter"));
         let frost = 2.7 * sun.bright.sqrt();
+        // the places are for so many planets; `planet_count` tells how many of them there are, from the inside
         let bodies_ = v("bodies").round_ties_even();
+        let count = planet_count(s, sun.mass);
+        let mut made = 0;
         // A bright star clears more room before planets form, or all of them would be lava. Its light when it was young counts:
         // a star that swells later does burn its planets. Stars that can have life are not so bright (`Galaxy::living`).
-        let clear = (pow(sun.mass, 3.5) / 3.0).sqrt().min(2000.0 / (first * pow(ratio, bodies_))).max(1.0);
+        let clear = (pow(sun.mass, 3.5) / 3.0).sqrt().min(FARTHEST / (first * pow(ratio, bodies_))).max(1.0);
         let mut bodies: Vec<Body> = vec![];
-        for i in 0..bodies_ as usize {
+        for i in 0..64 {
+            // a planet with life is always there, with all planets inside of it
+            if made >= count && life.as_ref().is_none_or(|l| i > l.index) {
+                break;
+            }
             // the same place as in `Galaxy::living`
             let own = |k: &str| u01(seed(&[s, i as u64, text_hash(k)]));
             let a = clear * first * pow(ratio, i as f64 + jitter * (own("jitter") - 0.5));
             if a * AU < 3.5 * sun.metres() {
                 continue;                               // the star took it
             }
+            if a > FARTHEST {
+                break;
+            }
+            // a supergiant boils away half of the rocks that are near: with few planets, most would be lava
+            if sun.mass >= 12.0 && 278.0 * pow(sun.bright, 0.25) / a.sqrt() > 1200.0 && own("boils") < 0.5 {
+                continue;
+            }
+            made += 1;
             let me = Galaxy::planet_seed(s, i);
             let r = |k: &str| u01(seed(&[me, text_hash(k)]));
             let living = life.clone().filter(|l| l.index == i);
@@ -326,6 +365,28 @@ mod tests {
         }
         println!("{n} systems: {lives} living, {giants} giants, {moons} moons, {rings} rings");
         assert!(lives > 3 && giants > n / 3 && moons > n && rings > 20);
+    }
+
+    /// The user: every star had planets, and nearly always 7
+    #[test]
+    fn heavy_stars_have_few_planets() {
+        let g = Galaxy::load(&crate::catalogue::formulas());
+        let mut rows = [(0, 0, 0, 0); PLANETS.len()];
+        for cell in [[5210, 6886, 5001], [3000, 5000, 5000], [5040, 5010, 5000]] {
+            for band in 0..4 {
+                for sun in g.suns_near(band, &Spot::of_cell(17, cell), 8.0 * 10f64.powi(crate::space::suns::BANDS[band].exponent as i32)).iter().take(1500) {
+                    let n = g.system(sun).planets();
+                    let r = &mut rows[PLANETS.iter().position(|p| sun.mass < p.0).unwrap()];
+                    *r = (r.0 + 1, r.1 + (n > 0) as usize, r.2 + n, r.3.max(n));
+                }
+            }
+        }
+        for ((to, chance, most), (stars, some, all, top)) in PLANETS.into_iter().zip(rows) {
+            let part = some as f64 / stars as f64;
+            println!("to {to:4} Suns: {stars:4} stars, {:.0} % have planets, {:.1} each, {top} at most", 100.0 * part, all as f64 / some.max(1) as f64);
+            assert!(stars > 100 && (part - chance).abs() < 0.05, "{part} {chance}");
+            assert!(top <= most.max(if to == 1.5 { 14 } else { 0 }) && top > 1, "{top}");
+        }
     }
 
     /// The user: too many lava worlds. The random numbers were even, but the planets of bright stars were as near as those of

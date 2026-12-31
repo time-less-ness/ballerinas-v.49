@@ -12,10 +12,10 @@ mod stars;
 
 pub use marks::{About, Found, Mark};
 
-use crate::camera::{Drift, Gaze};
+use crate::camera::{pixel, Drift, Gaze};
 use ballerinas_core::atlas::Atlas;
 use ballerinas_core::space::gas::{self, Gas};
-use ballerinas_core::space::suns::{Sun, BANDS};
+use ballerinas_core::space::suns::{Spark, Sun, BANDS};
 use ballerinas_core::space::system::{good_distance, star_view, System};
 use ballerinas_core::space::{Spot, LIGHT_YEAR};
 use ballerinas_core::time::Time;
@@ -31,6 +31,8 @@ const SYSTEM_FROM: f64 = 1.2 * LIGHT_YEAR;
 pub const LOWEST: f64 = 45_000.0;
 /// Seconds between two looks at what is near
 const LOOK: f64 = 0.2;
+/// The zoom goes to a star with no system that is so near to the mouse, in pixels, and so near to the eye
+const CATCH: (f64, f64) = (14.0, 2.0 * LIGHT_YEAR);
 
 /// From the axes of the galaxy (z up) to those of Godot (y up)
 fn turn(v: DVec3) -> Vector3 {
@@ -72,6 +74,8 @@ pub struct Space {
     marks: marks::Marks,
     system: Option<System>,
     anchor: Anchor,
+    /// The star with no system that the view is fixed to
+    lone: Option<Spark>,
     pub cam: Drift,
     /// The planets are where this time says
     pub time: Time,
@@ -104,6 +108,7 @@ impl Space {
             marks: marks::Marks::default(),
             system: None,
             anchor: Anchor::Point(Spot::CORE),
+            lone: None,
             cam: Drift::new(Gaze { yaw: 25.0, pitch: 35.0, far: 1.2e21, off: DVec3::ZERO }),
             time: Time::now(),
             real: true,
@@ -148,6 +153,7 @@ impl Space {
         (self.cam.floor, self.cam.least) = match (a, &self.system) {
             (Anchor::Body(k), Some(s)) => (s.bodies[k].radius, LOWEST.min(0.05 * s.bodies[k].radius)),
             (Anchor::Star, Some(s)) if self.cam.goal.off.length() < s.sun.metres() => (s.sun.metres(), 0.15 * s.sun.metres()),
+            (Anchor::Point(p), _) if self.lone.is_some_and(|l| l.spot == p) => { let r = self.lone.unwrap().metres(); (r, 0.15 * r) }
             // the hole
             _ if self.cam.goal.far < 1000.0 * self.atlas.galaxy.hole() && self.spot_of(a).plus(self.cam.goal.off).minus(&Spot::CORE).length() < self.atlas.galaxy.hole() => (self.atlas.galaxy.hole(), 3.0 * self.atlas.galaxy.hole()),
             _ => (0.0, 1e6),
@@ -168,7 +174,8 @@ impl Space {
         }
     }
     pub fn system(&self) -> Option<&System> {
-        self.system.as_ref()
+        // at a star with no system, the system of its neighbour is only near
+        self.system.as_ref().filter(|_| self.lone.is_none())
     }
     /// What `far` of `go` is for the goal of the camera
     pub fn far(&self) -> f64 {
@@ -207,6 +214,7 @@ impl Space {
                 }
             }
         };
+        self.lone = None;
         // the flight ends at the new anchor
         let d = self.spot_of(anchor).minus(&self.spot_of(self.anchor));
         self.anchor = anchor;
@@ -251,8 +259,14 @@ impl Space {
                 None => self.leave(),
             }
         }
+        // a star with no system that is in the middle of a near view
+        self.lone = self.stars.sparks()
+            .map(|s| (s.spot.minus(&target).length(), s))
+            .filter(|(d, s)| far < 200.0 * s.metres() && *d < (0.3 * far).max(s.metres()))
+            .min_by(|a, b| a.0.total_cmp(&b.0)).map(|s| *s.1);
+        let point = |other: Anchor| self.lone.map_or(other, |l| Anchor::Point(l.spot));
         let anchor = match &self.system {
-            None => Anchor::Point(target),
+            None => point(Anchor::Point(target)),
             Some(s) => {
                 let from_sun = target.minus(&s.sun.spot);
                 // the body that rules the view
@@ -260,9 +274,12 @@ impl Space {
                     .map(|k| (k, (s.at(k, self.time) - from_sun).length() + far * 0.02, s.bodies[k].radius))
                     .filter(|(k, d, r)| *d < 25.0 * r && far < if s.bodies[*k].moon.is_some() { 60.0 } else { 150.0 } * r)
                     .min_by(|a, b| (a.1 / a.2).total_cmp(&(b.1 / b.2)));
-                near.map_or(Anchor::Star, |n| Anchor::Body(n.0))
+                near.map_or(point(Anchor::Star), |n| Anchor::Body(n.0))
             }
         };
+        if matches!(anchor, Anchor::Body(_)) {
+            self.lone = None;
+        }
         self.set_anchor(anchor);
         // the target stays in the galaxy
         let ly = target.ly();
@@ -300,12 +317,14 @@ impl Space {
         rs.global_shader_parameter_set("hole_lens", &Vector4::new(way.x as f32, way.y as f32, way.z as f32, (self.atlas.galaxy.hole() / LIGHT_YEAR) as f32).to_variant());
         rs.global_shader_parameter_set("hole_far", &(ly as f32).to_variant());
         // bright ground in view closes the eye (README 7): the stars go
-        let bright = self.bodies.light(self.system.as_ref(), &self.eye, &gaze, self.time);
+        let px = pixel(1.0, self.high) as f64;
+        let lone = self.stars.balls(&self.eye, &target, gaze.far, px);
+        let bright = self.bodies.light(self.system.as_ref(), &lone, &self.eye, &gaze, self.time);
         self.glare += (bright - self.glare) * (1.0 - (-1.8 * dt).exp());
-        self.stars.update(&self.atlas.galaxy, &self.eye, &target, gaze.far, self.glare, fine, dt);
+        self.stars.update(&self.atlas.galaxy, &self.eye, &target, gaze.far, self.glare, px, fine, dt);
         self.glow.update(&self.eye, &target, &gaze, size, self.glare, &self.stars, dt);
         self.stars.dust(&self.glow.picture());
-        self.bodies.update(self.system.as_ref(), &self.eye, &gaze, self.time, self.stars.power(), self.high, fine, dt);
+        self.bodies.update(self.system.as_ref(), &lone, &self.eye, &gaze, self.time, self.stars.power(), self.high, fine, dt);
         if look {
             self.marks.choose(self.atlas, &self.stars, self.system.as_ref(), &self.eye, &target, &gaze, self.time, size);
         }
@@ -323,8 +342,43 @@ impl Space {
         let m = self.marks.under(self.system.as_ref(), &self.eye, &self.cam.now, self.time, self.high, at)?;
         Some((m.0 + self.eye.minus(&self.spot_of(self.anchor)), m.1, m.2))
     }
+    /// For the robot: the star with no system that is nearest to the target, and where it is from the eye
+    pub fn a_lone(&self) -> Option<(Spark, Option<DVec2>)> {
+        let to = self.target();
+        let s = self.stars.sparks().min_by(|a, b| a.spot.minus(&to).length().total_cmp(&b.spot.minus(&to).length()))?;
+        Some((*s, self.cam.now.seen(s.spot.minus(&self.eye), self.high)))
+    }
+    /// The star with no system that the view is fixed to
+    pub fn lone(&self) -> Option<&Spark> {
+        self.lone.as_ref()
+    }
+    /// The way to the star with no system near a point of the window. It has no name, so a name there goes first.
+    pub fn lone_goal(&self, at: DVec2) -> Option<Goal> {
+        if self.marks.on_mark(self.system.as_ref(), &self.eye, &self.cam.now, self.time, self.high, at) {
+            return None;
+        }
+        self.lone_under(at).map(|(_, s)| Goal::Point(s.spot, 60.0 * s.metres()))
+    }
+    /// The star with no system near a point of the window, and where it is, from the anchor
+    fn lone_under(&self, at: DVec2) -> Option<(DVec3, Spark)> {
+        let g = &self.cam.now;
+        self.stars.sparks()
+            .map(|s| (s.spot.minus(&self.eye), s))
+            .filter(|(d, _)| d.length() < CATCH.1)
+            .filter_map(|(d, s)| g.seen(d, self.high).map(|p| (p.distance(at), d, s)))
+            .filter(|(p, ..)| *p < CATCH.0)
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, d, s)| (d + self.eye.minus(&self.spot_of(self.anchor)), *s))
+    }
     pub fn zoom(&mut self, factor: f64, at: DVec2) {
-        let on = if factor > 1.0 { self.under(at).map(|u| u.0) } else { None };
+        let on = if factor > 1.0 {
+            // a star with a name, then a star with no system, then a cloud
+            let named = self.under(at);
+            let lone = if named.as_ref().is_some_and(|u| matches!(u.2.about, About::Star(_) | About::Body(..))) { None } else { self.lone_under(at).map(|l| l.0) };
+            lone.or(named.map(|u| u.0))
+        } else {
+            None
+        };
         self.cam.zoom(factor, at, on, self.high);
     }
     pub fn pan(&mut self, by: DVec2) {

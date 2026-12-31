@@ -110,12 +110,19 @@ pub fn heat_colour(kelvin: f64) -> Vec3 {
     Vec3::new(c.x.powf(1.7), c.y.powf(1.7), c.z.powf(1.7))
 }
 
-/// A small star of a cluster: it is a point only, and it has no address
+/// A small star of a cluster or a cloud: a point, and a ball from very near. It has no address, no name and no planets.
 #[derive(Clone, Copy, Debug)]
 pub struct Spark {
     pub spot: Spot,
     pub bright: f64,
     pub heat: f64,
+}
+
+impl Spark {
+    /// Metres. Its light and its heat give its size.
+    pub fn metres(&self) -> f64 {
+        self.bright.sqrt() * pow(5772.0 / self.heat, 2.0) * SUN_RADIUS
+    }
 }
 
 pub(crate) fn poisson(mean: f64, u: f64, most: u32) -> u32 {

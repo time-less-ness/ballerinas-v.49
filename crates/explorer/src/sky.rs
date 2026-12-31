@@ -80,14 +80,14 @@ pub fn title(atlas: &Atlas, s: &Space, held: &Held) -> Title {
             way.push(own.text.clone());
             let planet = own.planet(n, y.sun.seed, b.index, &zone);
             match b.moon {
-                None => Title { way, title: planet, what: format!("{}, planet {} of {}", b.sort.label(), b.index + 1, y.planets()) },
+                None => Title { way, title: planet, what: format!("{}, planet {} of {}", b.sort.label(), y.rank(b), y.planets()) },
                 Some(m) => {
                     way.push(planet.clone());
                     Title { way, title: format!("{planet} {}", ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"][m.min(7)]), what: format!("moon, {}", b.sort.label()) }
                 }
             }
         }
-        None => Title { way, title: own.text, what: format!("{}, {} planets{}", y.sun.kind(), y.planets(), if y.living().is_some() { ", one with life" } else { "" }) },
+        None => Title { way, title: own.text, what: format!("{}{}{}", y.sun.kind(), y.planets_text(), if y.living().is_some() { ", one with life" } else { "" }) },
     }
 }
 

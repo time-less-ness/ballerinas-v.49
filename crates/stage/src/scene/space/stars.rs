@@ -2,7 +2,7 @@
 
 use super::*;
 use ballerinas_core::galaxy::Galaxy;
-use ballerinas_core::space::suns::{heat_colour, Spark};
+use ballerinas_core::space::suns::{heat_colour, Spark, SUN_RADIUS};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 
@@ -10,6 +10,11 @@ use std::sync::Arc;
 const REACH: f64 = 16.0;
 /// Seconds to change from an old layer to a new one
 const CHANGE: f64 = 0.8;
+/// A star with no system changes from a point to a ball while its radius grows from the first to the second, in pixels.
+/// The same numbers are in space_stars.gdshader.
+const BALL: (f64, f64) = (0.7, 2.0);
+/// Balls at one time
+pub const BALLS: usize = 4;
 
 /// One mesh of points
 struct Sheet {
@@ -32,6 +37,7 @@ struct Fresh {
     suns: Vec<Sun>,
     points: Points,
     clouds: Vec<Gas>,
+    sparks: Vec<Spark>,
 }
 #[derive(Default)]
 struct Points {
@@ -48,7 +54,9 @@ impl Points {
         let (at, rest) = turn_two(spot.minus(middle) / unit);
         self.at.push(at);
         let c = heat_colour(heat);
-        self.colour.push(Color::from_rgb(c.x, c.y, c.z));
+        // 8 bits hold the radius well enough: from 0.001 to 10 000 Suns
+        let r = Spark { spot: *spot, bright, heat }.metres() / SUN_RADIUS;
+        self.colour.push(Color::from_rgba(c.x, c.y, c.z, ((r.log10() + 3.0) / 7.0).clamp(0.0, 1.0) as f32));
         self.bright.push(Vector2::new(bright.log10() as f32, rest.x));
         self.rest.push(Vector2::new(rest.y, rest.z));
     }
@@ -60,6 +68,8 @@ struct Layer {
     sheets: Vec<Sheet>,
     suns: Arc<Vec<Sun>>,
     clouds: Vec<Gas>,
+    /// The stars of the clouds and clusters: they have no system
+    sparks: Vec<Spark>,
     asked: Option<Spot>,
 }
 
@@ -126,12 +136,12 @@ impl Stars {
             crowd.add(&s.spot, &Spot::CORE, LIGHT_YEAR, s.bright, s.heat);
         }
         let core = sheet(&mut root, &shader, Spot::CORE, f64::INFINITY, LIGHT_YEAR, &crowd);
-        let layers = (0..BANDS.len() + gas::LEVELS.len()).map(|band| Layer { band, sheets: vec![], suns: Arc::default(), clouds: vec![], asked: None }).collect();
+        let layers = (0..BANDS.len() + gas::LEVELS.len()).map(|band| Layer { band, sheets: vec![], suns: Arc::default(), clouds: vec![], sparks: vec![], asked: None }).collect();
         Ok(Stars { core, layers, core_clouds: g.core_clouds(), inbox, outbox, power: 1.0, shader, root })
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub fn update(&mut self, g: &'static Galaxy, eye: &Spot, target: &Spot, far: f64, glare: f64, fine: f32, dt: f64) {
+    pub fn update(&mut self, g: &'static Galaxy, eye: &Spot, target: &Spot, far: f64, glare: f64, px: f64, fine: f32, dt: f64) {
         // far from all stars the picture is brighter, as with a camera that waits longer
         let wide = far / (60.0 * LIGHT_YEAR);
         self.power = 5000.0 * (1.0 + wide * wide).powf(0.33) * 10f64.powf(-3.6 * glare);
@@ -143,6 +153,7 @@ impl Stars {
             l.sheets.push(sheet(&mut self.root, &self.shader, new.middle, reach, cell(new.band), &new.points));
             l.suns = Arc::new(new.suns);
             l.clouds = new.clouds;
+            l.sparks = new.sparks;
         }
         for l in &mut self.layers {
             let unit = cell(l.band);
@@ -158,6 +169,10 @@ impl Stars {
                 rayon::spawn(move || drop(out.send(make(g, band, middle))));
             }
             l.sheets.retain_mut(|s| {
+                // only the layers of the clouds have stars with no system
+                let ball = if l.band < BANDS.len() { 0.0 } else { px as f32 };
+                s.look.set_shader_parameter("ball", &ball.to_variant());
+                s.inner.set_shader_parameter("ball", &ball.to_variant());
                 s.update(eye, target, unit, self.power, part, far, fine, dt);
                 let over = s.goes && s.there <= 0.0;
                 if over {
@@ -170,6 +185,31 @@ impl Stars {
         self.core.update(eye, target, LIGHT_YEAR, self.power * 0.10, 1.0 - smooth(1500.0, 5000.0, away), far, fine, dt);
     }
 
+    /// The stars with no system that are balls now, and how much of each is there. The largest in the window first.
+    pub fn balls(&self, eye: &Spot, target: &Spot, far: f64, px: f64) -> Vec<(Spark, f64)> {
+        let mut all: Vec<(f64, Spark, f64)> = vec![];
+        for l in &self.layers[BANDS.len()..] {
+            let reach = REACH * cell(l.band);
+            // as its points: see `update`, and `reach` in the shader
+            let there = (1.0 - smooth(0.6, 1.5, far / reach)) * l.sheets.iter().map(|s| s.there).sum::<f64>().min(1.0);
+            let Some(middle) = l.sheets.last().map(|s| s.middle).filter(|_| there > 0.0) else { continue };
+            let whole = (reach - target.minus(&middle).length()).max(0.01 * cell(l.band));
+            for s in &l.sparks {
+                let disc = s.metres() / s.spot.minus(eye).length().max(1.0) / px;
+                if disc > BALL.0 {
+                    let part = there * smooth(BALL.0, BALL.1, disc) * (1.0 - smooth(0.75, 1.0, s.spot.minus(target).length() / whole));
+                    all.push((disc, *s, part));
+                }
+            }
+        }
+        all.sort_by(|a, b| b.0.total_cmp(&a.0));
+        all.truncate(BALLS);
+        all.into_iter().map(|b| (b.1, b.2)).collect()
+    }
+    /// All stars with no system
+    pub fn sparks(&self) -> impl Iterator<Item = &Spark> {
+        self.layers.iter().flat_map(|l| &l.sparks)
+    }
     /// The star that is nearest to a place, of all bands
     pub fn nearest(&self, g: &Galaxy, p: &Spot) -> Option<Sun> {
         let mut all = g.suns_near(2, p, SYSTEM_FROM);
@@ -218,10 +258,9 @@ fn make(g: &Galaxy, band: usize, middle: Spot) -> Fresh {
     for s in &suns {
         points.add(&s.spot, &middle, unit, s.bright, s.heat);
     }
-    for Spark { spot, bright, heat } in sparks {
-        if spot.minus(&middle).length() < REACH * unit {
-            points.add(&spot, &middle, unit, bright, heat);
-        }
+    let sparks: Vec<Spark> = sparks.into_iter().filter(|s| s.spot.minus(&middle).length() < REACH * unit).collect();
+    for s in &sparks {
+        points.add(&s.spot, &middle, unit, s.bright, s.heat);
     }
-    Fresh { band, middle, suns, points, clouds }
+    Fresh { band, middle, suns, points, clouds, sparks }
 }

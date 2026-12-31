@@ -443,6 +443,10 @@ a "plain-and-herd world"; a dry one cannot.
 tries up to 256 seeds, in order, and keeps the first that can hold air, water and life. The search is
 always the same, so the planet is always the same.
 
+**Not every star has planets.** Small stars nearly all have some: 95 % of the red dwarfs and 90 % of the stars like the Sun.
+From 1.5 to 3 Suns it is 70 %, to 12 Suns 20 %, and of the supergiants 5 %, with 3 planets at most. Their strong light blows
+the disc away before planets can grow (`planet_count` in `crates/core/src/space/system.rs`).
+
 Colours use the same method, but the *world* layer is stronger. Each planet has one palette
 (the formula `PALETTE`), so its plants, rocks and sky go together.
 
@@ -960,7 +964,9 @@ at 4 km over the ground you go up through the clouds, and at 45 km over a planet
   window shows both numbers. Shift is 10 times faster, Ctrl is 10 times slower.
 - **Keys 1 to 8** fly to a level: land, planet, star system, near stars (50 ly), clouds (1500 ly), galaxy, core (from
   50 ly), black hole. `N`, `L` has the same list.
-- **Click a name** to fly there. B flies back.
+- **Click a name** to fly there. B flies back. The stars of a cluster have no names: click the star.
+- **A zoom with the mouse** goes to the thing under it, if that is not more than 3 times as far as the target (`DEEP` in
+  `crates/stage/src/camera/drift.rs`). A step to a thing far behind would be a jump.
 - **The place** is always in the lower left corner: the region, how far it is from the core and from the disc, and how many
   stars are there. **I** opens the card of the thing you selected: the last name that you clicked, or the star or planet that
   the view came to. The card stays open while you fly.

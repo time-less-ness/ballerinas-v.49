@@ -13,6 +13,9 @@ const FAR: f64 = 4e21;
 /// Zoom while a key is down, from the start to the full speed: powers of e each second
 const ZOOM: (f64, f64) = (0.7, 5.0);
 const PITCH: f64 = 89.0;
+/// A zoom goes to the thing under the mouse if it is not farther than this, in distances to the target. Past that the thing is
+/// only behind the view, and the step to it would be a jump.
+const DEEP: f64 = 3.0;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Gaze {
@@ -179,12 +182,14 @@ impl Drift {
         g.off += (-g.right() * x + g.up() * y) * pixel(1.0, high) as f64 * g.far;
     }
     /// `at`: the mouse, pixels from the middle. `on`: the thing under it, from the anchor. It stays under the mouse.
+    /// A thing far behind the target does not count: then it is the place under the mouse, as deep as the target.
     pub fn zoom(&mut self, factor: f64, at: DVec2, on: Option<DVec3>, high: f32) {
         self.stop();
         let g = &mut self.goal;
         let far = (self.floor + (g.far - self.floor) / factor).clamp(self.floor + self.least, FAR);
         if factor > 1.0 && !(self.floor > 0.0 && g.far < 12.0 * self.floor) {
-            let point = on.unwrap_or_else(|| g.off + (g.right() * at.x - g.up() * at.y) * pixel(1.0, high) as f64 * g.far);
+            let eye = g.eye();
+            let point = on.filter(|p| p.distance(eye) < DEEP * g.far).unwrap_or_else(|| g.off + (g.right() * at.x - g.up() * at.y) * pixel(1.0, high) as f64 * g.far);
             g.off = point + (g.off - point) * (far / g.far);
         }
         self.bumps = factor > 1.0 && far <= self.floor + self.least;
@@ -293,6 +298,21 @@ mod tests {
                 d.update(1.0 / 60.0, DVec3::ZERO, 0.0, 1.0);
                 assert!(at(&d).distance(mouse) < 2.0, "{} {mouse}", at(&d));
             }
+        }
+    }
+
+    /// The user: the view jumps forward by many times its distance. The mouse was on a star far behind the target.
+    #[test]
+    fn a_zoom_does_not_jump_to_a_far_thing() {
+        for behind in [0.5, 1.0, 2.0, 10.0, 100.0, 1e6] {
+            let mut d = Drift::new(START);
+            let far = d.goal.far;
+            let star = d.goal.eye() - d.goal.back() * far * behind;
+            let eye = d.goal.eye();
+            d.zoom(1.15, DVec2::ZERO, Some(star), HIGH);
+            let moved = (d.goal.eye() - eye).length() / far;
+            println!("a thing at {behind} times the distance: the eye moves by {moved:.2} of it");
+            assert!(moved < 0.5, "{behind}: {moved}");
         }
     }
 

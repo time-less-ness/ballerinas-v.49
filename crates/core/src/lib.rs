@@ -19,7 +19,8 @@ use std::path::{Path, PathBuf};
 
 /// The version of the generator (section 14.1). Make it larger when a change of a formula or of the data moves or
 /// replaces stars, planets or clouds, so that a saved view can show another thing. The test `places_stay` tells when.
-pub const GENERATOR: u32 = 1;
+/// 2: heavy stars have few planets or none (`planet_count` in space/system.rs).
+pub const GENERATOR: u32 = 2;
 
 /// The folder with the data files
 pub fn data_dir() -> PathBuf {
