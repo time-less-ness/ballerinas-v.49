@@ -11,27 +11,21 @@ A far-off star.
 Approaching the Galactic Core.
 
 ![Fun Cloud with a Dark Hole in Space.jpg](screenshots/Fun_Cloud_with_a_Dark_Hole_in_Space.jpg)
-
 A cloud with a dark hole in the middle.
 
 ![Poisson In Between B.01,the Black Hole at the Galactic Core,Closer.jpg](screenshots/Poisson_In_Between_B.01,_the_Black_Hole_at_the_Galactic_Core,_Closer.jpg)
-
 Poisson In Between B.01,the black hole at the Galactic Core, a close-up view.
 
 ![Poisson_In_Between_B.01,the_Black_Hole_at_the_Galactic_Core,Very_Far.jpg](screenshots/Poisson_In_Between_B.01,_the_Black_Hole_at_the_Galactic_Core,_Very_Far.jpg)
-
 The galactic core from afar, with its jets of high energy matter from the poles.
 
 ![Poisson_In_Between_B.01,the_Black_Hole_at_the_Galactic_Core.jpg](screenshots/Poisson_In_Between_B.01,_the_Black_Hole_at_the_Galactic_Core.jpg)
-
 Poisson In Between B.01,the black hole at the Galactic Core, from a distance.
 
 ![Random_Interstellar_Objects_in_Space.jpg](screenshots/Random_Interstellar_Objects_in_Space.jpg)
-
 Some random interstellar objects I found.
 
 ![Star_Cluster_in_the_Outskirts_of_the_Galaxy.jpg](screenshots/Star_Cluster_in_the_Outskirts_of_the_Galaxy.jpg)
-
 A cluster of stars near a jet from another star at the outskirts of the galaxy.
 
 ## Quick Start:
