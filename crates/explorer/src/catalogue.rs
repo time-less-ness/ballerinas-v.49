@@ -1,5 +1,5 @@
 //! The interest catalogue: views that a person keeps, each with a line that opens it again ("Copy this view") and words
-//! of their own. A JSON file in ~/.config/pv-ballerinas/catalogue.json, so a person can also edit it.
+//! of their own. A JSON file in ~/.config/ballerinas-v49/catalogue.json, so a person can also edit it.
 
 use serde_json::{json, Value};
 

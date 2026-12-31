@@ -1,4 +1,4 @@
-//! The place and size of the window: as at the last quit, else 80% of the screen. In ~/.config/pv-ballerinas/window.
+//! The place and size of the window: as at the last quit, else 80% of the screen. In ~/.config/ballerinas-v49/window.
 
 use godot::classes::{DisplayServer, Window};
 use godot::prelude::*;

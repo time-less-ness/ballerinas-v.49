@@ -24,9 +24,9 @@ mod window;
 
 use godot::prelude::*;
 
-/// A file of the explorer in ~/.config/pv-ballerinas
+/// A file of the explorer in ~/.config/ballerinas-v49
 pub(crate) fn config_file(name: &str) -> Option<std::path::PathBuf> {
-    Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".config/pv-ballerinas").join(name))
+    Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".config/ballerinas-v49").join(name))
 }
 
 struct Extension;

@@ -1058,7 +1058,7 @@ delete, and click a line to fly there.
 
 ### 14.1 The file
 
-The file is `~/.config/pv-ballerinas/catalogue.json` (`crates/explorer/src/catalogue.rs`). You can edit it, and send an
+The file is `~/.config/ballerinas-v49/catalogue.json` (`crates/explorer/src/catalogue.rs`). You can edit it, and send an
 entry to a friend:
 
 ```

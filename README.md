@@ -72,5 +72,5 @@ if we make it better together. It's gotta be pretty though.
 
 Q: Surely there's more? Tell me more.
 
-A: IMPLEMENATION.md
+A: IMPLEMENTATION.md
 
