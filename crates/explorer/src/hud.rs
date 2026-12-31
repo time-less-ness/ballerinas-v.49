@@ -83,11 +83,11 @@ impl Hud {
     pub fn show(&mut self, on: bool) {
         self.texts.set_visible(on);
     }
-    pub fn name(&mut self, atlas: &Atlas, place: &Place, title: &str, thing: &Thing, more: &str) {
+    pub fn name(&mut self, atlas: &Atlas, place: &Place, thing: &Thing) {
         let w = &place.names;
         self.way(&[w.l1.clone(), w.l2.clone(), w.star.clone(), w.planet.clone(), w.land.clone()]);
-        self.title.set_text(title);
-        self.what.set_text(&format!("{}{more}", describe(atlas, thing)));
+        self.title.set_text(thing.title());
+        self.what.set_text(&describe(atlas, thing));
     }
     /// The same for a view of space
     pub fn place(&mut self, way: &[String], title: &str, what: &str) {
@@ -161,7 +161,7 @@ fn ink(size: i32, colour: Color) -> Gd<Label> {
     l
 }
 
-/// "ash gull: fog wing, in Icelandic"
+/// "young mountains: fog wing, in Icelandic"
 fn describe(atlas: &Atlas, thing: &Thing) -> String {
     let Some(n) = &thing.name else { return format!("{}, {}", thing.entry.name, thing.entry.group.to_lowercase()) };
     let mut t = thing.entry.name.clone();

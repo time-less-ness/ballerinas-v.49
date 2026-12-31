@@ -1,7 +1,7 @@
 //! All that a person can do. Keys, menus and the robot give commands, and only `app` does them.
 
 use crate::menus::Menu;
-use crate::view::{Detail, Mode};
+use crate::view::Mode;
 use ballerinas_core::weather::Kind;
 use ballerinas_stage::scene::Hour;
 use godot::global::Key;
@@ -20,9 +20,9 @@ pub enum Level {
 }
 
 impl Cmd {
-    /// A step to another thing: its menu stays open, so the same letter goes on
+    /// A step to another world: its menu stays open, so the same letter goes on
     pub fn steps(self) -> bool {
-        matches!(self, Cmd::Item(..) | Cmd::RandomItem(_) | Cmd::World(_) | Cmd::RandomWorld | Cmd::Closest | Cmd::Me(_))
+        matches!(self, Cmd::World(_) | Cmd::RandomWorld | Cmd::Closest)
     }
 }
 
@@ -55,31 +55,11 @@ impl Level {
     }
 }
 
-/// What lives. It is behind the pie menus "Explore fauna" and "Explore flora", and has no keys of its own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Life {
-    Fauna,
-    Flora,
-}
-
-impl Life {
-    /// Its families in `recipes::FAMILIES`
-    pub fn families(self) -> &'static [usize] {
-        match self {
-            Life::Fauna => &[0, 1, 2, 10],
-            Life::Flora => &[3, 5, 6, 7, 8, 9],
-        }
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Cmd {
     Open(Menu),
-    /// The next kind of animal or plant, world or individual, or the one before
-    Item(Life, i64),
+    /// The next world, or the one before
     World(i64),
-    Me(i64),
-    RandomItem(Life),
     RandomWorld,
     /// The nearest living world to what is selected, or to the middle of the view
     Closest,
@@ -91,7 +71,6 @@ pub enum Cmd {
     Hour(Hour),
     /// On a land: one kind of weather all the time; none: as it comes
     Weather(Option<Kind>),
-    Detail(Detail),
     /// On or off
     Moves,
     Labels,
@@ -99,8 +78,8 @@ pub enum Cmd {
     Inputs,
     Bare,
     Help,
-    /// The list of one family (`recipes::FAMILIES`)
-    Find(usize),
+    /// The list of the kinds of land
+    FindLand,
     /// Go to the thing under the mouse
     Go,
     /// The view before this one
@@ -132,7 +111,7 @@ const fn bind(key: Key, shows: &'static str, cmd: Cmd, text: &'static str) -> Bi
 
 /// The help shows this table in this order
 pub const KEYS: &[Bind] = &[
-    bind(Key::N, "N", Cmd::Open(Menu::Navigation), "menu: explore fauna, explore flora, levels"),
+    bind(Key::N, "N", Cmd::Open(Menu::Navigation), "menu: levels, go back"),
     bind(Key::QUOTELEFT, "` or ~", Cmd::Open(Menu::Place), "menu: which world, the catalogue"),
     bind(Key::V, "V", Cmd::Open(Menu::View), "menu: how it looks"),
     bind(Key::KEY_1, "1", Cmd::Level(Level::Land), "level: stand on the land"),
@@ -146,7 +125,7 @@ pub const KEYS: &[Bind] = &[
     bind(Key::G, "G", Cmd::Go, "go to the thing under the mouse (or click it)"),
     bind(Key::B, "B", Cmd::Back, "back: the view before"),
     bind(Key::O, "O", Cmd::Frame, "see all of it again"),
-    bind(Key::SPACE, "Space", Cmd::Moves, "it moves, or it stands"),
+    bind(Key::SPACE, "Space", Cmd::Moves, "in space: the planets move, or they stand"),
     bind(Key::I, "I", Cmd::Card, "card"),
     bind(Key::TAB, "Tab", Cmd::Inputs, "all inputs"),
     bind(Key::H, "H", Cmd::Bare, "hide all text"),

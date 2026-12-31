@@ -943,15 +943,11 @@ never out of date.
 
 ### 13.5 The explorer of today
 
-`make explore` shows the things that have a formula in Rust. It is the place to judge how things look. Some keys of
+`make explore` shows space and the lands of the planets with life. It is the place to judge how they look. Some keys of
 13.1 have another use here. Press `/` for the list.
 
 | View | What it shows |
 |---|---|
-| One thing | Turn it, go near: the mesh becomes finer. Space: it moves |
-| Many worlds | The same kind on 15 worlds |
-| Individuals | 15 of one kind on one world |
-| Kinds like it | 15 kinds with the same recipe. If their sizes are very different, all are shown at one size |
 | Stand on the land | Walk (W S A D) between trees and birds. Zoom changes the height of your eyes |
 | Fly in space | From 45 km over a planet to the full galaxy |
 
@@ -1020,7 +1016,7 @@ goes on a part of it that is in the window, bright gas first (`Gas::parts`). It 
 of nothing slowly, and the ground moves from its coarse form to its fine form. This is a rule for all that we add
 (`crates/stage/src/render/fade.rs`).
 
-**No line is straight.** On a land and on the stage, a pass after the picture moves the pixels near an outline or a
+**No line is straight.** On a land, a pass after the picture moves the pixels near an outline or a
 crease by a small offset. The offset is noise that stays on the thing in the world, so it does not crawl when you move.
 The roughness of the surface gives its size: glass and polished metal (0.01) keep a straight edge, 0.5 is ragged, 1 is
 very ragged. The noise has octaves of 2 to 30 pixels, so an edge is equally ragged near and far. A thing in front also
@@ -1044,8 +1040,8 @@ the view before, as for all views.
 the view if nothing is selected. If you are at a living world, it takes the next nearest one. It looks in shells of
 cells round that point, out to 420 ly (`Galaxy::closest`).
 
-N, P and V open the pie menus. **Explore fauna** and **Explore flora** are in N: the next kind, a name, a random one,
-another individual, another world. That menu stays open, so N, F and then N, N, N goes from animal to animal (N, E for plants). They have no other keys. C copies the command that opens the same view again, so
+N, `~` and V open the pie menus. The explorer has no view of one animal or one plant: you see them on the lands, and
+`make draw` and `make film` make a picture of one. C copies the command that opens the same view again, so
 you can send a view with your comment. `make explore ARGS=--help` lists the arguments.
 
 Tests and pictures of forms need no window: `make selftest` (two robots, some seconds), `make draw`, `make film` (one beat, 5 to 10 frames).

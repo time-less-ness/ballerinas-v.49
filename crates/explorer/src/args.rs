@@ -11,7 +11,6 @@ use glam::DVec2;
 #[derive(Clone, Debug, PartialEq)]
 pub struct Args {
     pub view: View,
-    pub detail: Detail,
     /// Save a picture and stop
     pub shot: Option<String>,
     /// Start as after a drag of so many pixels
@@ -57,17 +56,16 @@ pub struct Args {
 
 pub const USE: &str = "\
 Arguments of the explorer:
-  --item=TEXT      a kind: 'ash gull', or words to search for
+  --item=TEXT      on a land: the kind of land, or words to search for (none: one that fits the place)
   --seed=N         a run of worlds (usually 7)
   --world=N        world number N of the run
-  --me=N           which one of the kind
-  --mode=MODE      one, worlds, folk, kinds, land or space
+  --me=N           on a land: which one of the lands there
+  --mode=MODE      land or space
   --hour=HOUR      morning, noon, evening or night, or a time as 17:34:12
   --spot=LAT,LON   on a land: the place on the planet, in degrees (none: a good place)
   --walk=X,Z       on a land: where you stand, in metres from its corner (none: a good place)
   --eyes=H         on a land: metres of the eyes over the ground (1.7)
-  --move           it moves
-  --detail=D       high, medium or low
+  --move           in space: the planets move
   --at=TARGET      in space: star:ADDRESS, star:ADDRESS/b5 (its planet 5), star:ADDRESS/b5.1 (a moon), core,
                    or X,Y,Z in light years. Also planet, star, b5, b5.1 of --star or of the world
   --from=DISTANCE  in space: how far away, as 50ly, 3au or 40000km (from the ground of a planet)
@@ -86,9 +84,9 @@ Arguments of the explorer:
   --menu=K         start with the menu N, P or V open
   --card, --help-screen, --bare
   --weather=KIND   on a land: this weather (showers, thunder, snow, dust, fog, drizzle, heat ...)
-  --rough=F        how ragged edges are on a land and a stage: 0 none, 1 as made
+  --rough=F        how ragged edges are on a land: 0 none, 1 as made
   --bench          measure the time of a frame (on a land: while you run), then it stops
-  --self-test=N    a robot uses all of it, then it stops. 1: things and lands, 2: space
+  --self-test=N    a robot uses all of it, then it stops. 1: lands and menus, 2: space
   --test-window    the window has its first size, and its place is not read or saved (for tests)
   --help           this list";
 
@@ -98,9 +96,9 @@ impl Args {
         self.shot.is_none() && !self.bench && self.self_test == 0
     }
     pub fn parse(args: impl IntoIterator<Item = String>, atlas: &Atlas) -> Result<Self, String> {
-        let view = View { item: atlas.search(FIRST)[0], seed: 7, world: 0, me: 1, mode: Mode::One, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
-        let mut a = Args { view, detail: Detail::High, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, self_test: 0, bench: false, date: None, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, day: None, walk: None, land_date: None, look: None, eyes: None, weather: None };
-        let mut chosen = false;
+        let view = View { land: None, seed: 7, world: 0, me: 1, mode: Mode::Land, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
+        let mut a = Args { view, shot: None, turn: (0.0, 0.0), zoom: 1.0, menu: None, card: false, select: None, map: None, help: false, bare: false, self_test: 0, bench: false, date: None, flight: 0, time: None, keep_window: true, rough: 1.0, hour: None, day: None, walk: None, land_date: None, look: None, eyes: None, weather: None };
+        let (mut chosen, mut mode) = (false, None);
         for arg in args {
             let bad = |why: &str| format!("{arg}: {why}");
             let (key, v) = arg.split_once('=').unwrap_or((&arg, ""));
@@ -108,11 +106,11 @@ impl Args {
             let number = || v.parse::<u64>().map_err(|_| bad("must be a whole number"));
             let real = |v: &str| v.parse::<f32>().ok().filter(|v| v.is_finite()).ok_or(bad("must be a number"));
             match key {
-                "--item" => a.view.item = *atlas.search(v).first().ok_or(bad("nothing has this name (or its formula is not written yet)"))?,
+                "--item" => a.view.land = Some(atlas.search(v).into_iter().find(|&k| is_land(atlas, k)).ok_or(bad("no land that you can walk on has this name"))?),
                 "--seed" => a.view.seed = number()?,
                 "--world" => a.view.world = number()?,
                 "--me" => a.view.me = number()?,
-                "--mode" => a.view.mode = one_of(v, &Mode::ALL, Mode::name).map_err(|e| bad(&e))?,
+                "--mode" => mode = Some(one_of(v, &Mode::ALL, Mode::name).map_err(|e| bad(&e))?),
                 "--hour" if v.contains(':') => {
                     let day = day_read(v).ok_or(bad("must be a time, as 17:34 or 17:34:12"))?;
                     (a.view.hour, a.hour, a.day) = (hour_of(day), None, Some(day));
@@ -135,7 +133,6 @@ impl Args {
                     a.walk = Some(DVec2::new(far(x)?, far(y)?));
                 }
                 "--eyes" => a.eyes = Some(real(v).ok().filter(|h| *h > 0.0).ok_or(bad("must be a number above 0"))?),
-                "--detail" => a.detail = one_of(v, &Detail::ALL, Detail::name).map_err(|e| bad(&e))?,
                 "--turn" => {
                     let (x, y) = v.split_once(',').ok_or(bad("must be X,Y"))?;
                     a.turn = (real(x)?, real(y)?);
@@ -176,6 +173,8 @@ impl Args {
             }
         }
         a.keep_window &= a.person();
+        // a target is for space
+        a.view.mode = mode.unwrap_or(if a.view.at == At::Planet { Mode::Land } else { Mode::Space });
         // no view given: two levels below the full galaxy, near the core
         if !chosen && a.self_test == 0 {
             a.view.mode = Mode::Space;
@@ -229,11 +228,11 @@ mod tests {
     fn reads_and_refuses() {
         let atlas = Atlas::load();
         let parse = |a: &[&str]| Args::parse(a.iter().map(|s| s.to_string()), &atlas);
-        let a = parse(&["--item=ash gull", "--world=3", "--mode=land", "--hour=evening", "--turn=10,-5", "--zoom=2", "--move", "--menu=n"]).unwrap();
+        let a = parse(&["--item=plain", "--world=3", "--mode=land", "--hour=evening", "--turn=10,-5", "--zoom=2", "--move", "--menu=n"]).unwrap();
         assert_eq!((a.view.world, a.view.mode, a.view.hour, a.turn, a.zoom, a.menu), (3, Mode::Land, Hour::Evening, (10.0, -5.0), 2.0, Some('N')));
         let a = parse(&["--mode=space", "--at=core", "--from=50ly", "--look=20,60"]).unwrap();
         assert_eq!((a.view.mode, a.view.at, a.view.look), (Mode::Space, At::Core, Some((20.0, 60.0))));
-        for bad in ["--at=moon", "--from=-5ly", "--from=x", "--look=3", "--star=1.2.3", "--item=qqqq", "--world=x", "--hour=25:00", "--hour=9", "--walk=3", "--eyes=0", "--mode=foo", "--turn=1", "--zoom=0", "--shot", "--foo", "--menu=x", "--date=2026-02-30", "--date=x", "--move=1", "--zoom=nan"] {
+        for bad in ["--at=moon", "--from=-5ly", "--from=x", "--look=3", "--star=1.2.3", "--item=qqqq", "--item=ash gull", "--mode=one", "--detail=high", "--world=x", "--hour=25:00", "--hour=9", "--walk=3", "--eyes=0", "--mode=foo", "--turn=1", "--zoom=0", "--shot", "--foo", "--menu=x", "--date=2026-02-30", "--date=x", "--move=1", "--zoom=nan"] {
             assert!(parse(&[bad]).is_err(), "{bad}");
         }
     }
@@ -248,27 +247,28 @@ mod tests {
         let atlas = Atlas::load();
         let split = words;
         let mut a = Args::parse([], &atlas).unwrap();
-        a.view = View { item: 700, seed: 9, world: 4, me: 8, mode: Mode::Folk, hour: Hour::Night, moves: true, star: None, at: At::Planet, far: None, look: None, spot: None };
+        let chosen = (0..atlas.library.items.len()).find(|&k| is_land(&atlas, k));
+        a.view = View { land: chosen, seed: 9, world: 4, me: 8, mode: Mode::Land, hour: Hour::Night, moves: true, star: None, at: At::Planet, far: None, look: None, spot: None };
         let x = Extra { card: true, ..Extra::default() };
         let b = Args::parse(split(&a.view.line(&atlas, &x)), &atlas).unwrap();
-        assert_eq!(atlas.library.items[b.view.item].name, atlas.library.items[a.view.item].name);
-        assert_eq!(View { item: 700, ..b.view }, a.view);
+        let name = |v: &View| &atlas.library.items[v.land.unwrap()].name;
+        assert_eq!(name(&b.view), name(&a.view));
+        assert_eq!(View { land: chosen, ..b.view }, a.view);
         assert!(b.card);
         // a land at a place of the planet
-        a.view = View { mode: Mode::Land, spot: Some([12.5, -40.25]), ..a.view };
+        a.view = View { spot: Some([12.5, -40.25]), ..a.view };
         let b = Args::parse(split(&a.view.line(&atlas, &x)), &atlas).unwrap();
         assert_eq!(b.view.spot, Some([12.5, -40.25]));
         // where one stands on it, and when
-        let first = atlas.search(FIRST)[0];
-        a.view = View { item: first, spot: Some([36.000_14, 57.375_2]), ..a.view };
+        a.view = View { land: None, spot: Some([36.000_14, 57.375_2]), ..a.view };
         let s = Stand { at: DVec2::new(5321.25, -88.5), look: (-31.25, 12.5), eyes: 4.25, clock: 812.5, date: Time::read("2031-04-05T06:07:08.500Z").unwrap(), day: day_read("17:34:12").unwrap(), weather: Some(Kind::Snow) };
         let line = a.view.line(&atlas, &Extra { stand: Some(s), ..Extra::default() });
-        assert!(!line.contains("--item"), "nobody chose the first kind: {line}");
+        assert!(!line.contains("--item"), "nobody chose a kind of land: {line}");
         let b = Args::parse(split(&line), &atlas).unwrap();
         let look = b.look.map(|(y, p)| (y as f32, p as f32)).unwrap();
         assert_eq!(Stand { at: b.walk.unwrap(), look, eyes: b.eyes.unwrap(), clock: b.time.unwrap(), date: b.land_date.unwrap(), day: b.day.unwrap(), weather: b.weather }, s);
-        assert_eq!((b.view.item, b.view.spot, b.view.hour), (first, a.view.spot, Hour::Evening));
-        // in space: no animal and no world, but all the digits of the place, the date and the selected thing
+        assert_eq!((b.view.land, b.view.spot, b.view.hour), (None, a.view.spot, Hour::Evening));
+        // in space: no land and no world, but all the digits of the place, the date and the selected thing
         a.view = View { mode: Mode::Space, at: At::Point([1.5, -20.25, 3.0]), far: Some(3.217e17), look: Some((12.345678, -40.5)), ..a.view };
         let x = Extra { select: Some("Coluso".into()), date: Time::read("-22974-06-01T12:30:15.125Z").unwrap(), ..Extra::default() };
         let line = a.view.line(&atlas, &x);

@@ -1,10 +1,10 @@
 # Ballerinas. `make` with no target shows this list.
 #
 #   make explore                             fly in space, near the core (the menu ` has more places)
-#   make explore ARGS="--item=heron --mode=worlds"   (all arguments: make explore ARGS=--help)
+#   make explore ARGS="--mode=land --world=3"        (all arguments: make explore ARGS=--help)
 #   make game                                the flight through the galaxy (not written yet)
 #
-#   make shot ARGS="--item=oak"              a picture of that view to out/shot.png (SHOT=FILE)
+#   make shot ARGS="--mode=land"             a picture of that view to out/shot.png (SHOT=FILE)
 #   make bench ARGS="--mode=land"           the time of one frame
 #   make names ARGS="places --seed 7"        the command line program: names, lists, CPU pictures
 #   make draw ITEM="ash gull"                a CPU picture to out/draw.png, no window
@@ -103,7 +103,7 @@ check: build-tools
 	python3 -B devtools/data_tools.py check
 	python3 -B devtools/check_docs.py
 
-# Two robots use the explorer at the same time, with no window: one looks at things and lands, one flies in space.
+# Two robots use the explorer at the same time, with no window: one walks on lands and uses the menus, one flies in space.
 # The time step is fixed, so nothing waits for the clock. Godot stops after SELFTEST_SECS, so a hang fails too.
 SELFTEST_SECS ?= 180
 selftest: build $(EXT_LIST)

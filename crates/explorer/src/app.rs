@@ -1,25 +1,24 @@
 //! The node `Explorer`: events in, commands done, a picture out.
 
 use crate::args::Args;
-use crate::command::{of_key, Cmd, Level, Life};
+use crate::command::{of_key, Cmd, Level};
 use crate::sky;
 use crate::hud::{length, Hud};
 use crate::menus::{Menu, State};
 use crate::selftest::Robot;
 use crate::view::*;
-use ballerinas_core::atlas::Atlas;
-use ballerinas_core::form::recipes;
+use ballerinas_core::atlas::{Atlas, Thing};
 use ballerinas_core::place::Place;
 use ballerinas_core::seed::seed;
 use ballerinas_core::space::{ladder, Spot, LIGHT_YEAR};
 use ballerinas_core::time::Time;
-use ballerinas_stage::camera::{Orbit, OrbitPose, Walk, FIELD};
+use ballerinas_stage::camera::{Walk, FIELD};
 use ballerinas_stage::input::{Act, Pointer, Sign};
 use ballerinas_stage::render::{v3, Paint};
-use ballerinas_stage::scene::{About, Found, Goal, Land, Light, Living, Shown, Space, Stage, LOWEST};
+use ballerinas_stage::scene::{About, Found, Goal, Land, Light, Living, Space, LOWEST};
 use ballerinas_stage::ui::{theme, Ask, Finder, Inbox, NameTags, Pie, Row, Shelf, ShelfRow, Slice};
 use crate::catalogue::{Catalogue, Entry};
-use glam::{vec2, vec3, DVec2, DVec3, Vec3};
+use glam::{vec3, DVec2, DVec3, Vec3};
 use godot::classes::control::{LayoutPreset, MouseFilter};
 use godot::classes::{Camera3D, CanvasLayer, Control, DisplayServer, Engine, INode3D, Input, InputEvent, InputEventKey, InputEventMouseButton, Node3D, Os, ProjectSettings, RenderingServer, Time as Clock};
 use godot::classes::display_server::VSyncMode;
@@ -29,8 +28,6 @@ use std::sync::OnceLock;
 
 static ATLAS: OnceLock<Atlas> = OnceLock::new();
 
-/// The first look: from the front and a little from above
-const START: OrbitPose = OrbitPose { yaw: 38.0, pitch: 14.0, distance: 3.0, target: Vec3::ZERO };
 /// Views that B (back) remembers
 const MEMORY: usize = 100;
 /// Rows in the finder
@@ -57,12 +54,11 @@ pub struct Explorer {
 struct App {
     args: Args,
     view: View,
-    detail: Detail,
     history: Vec<View>,
     // what there is to see
     place: Place,
-    things: Vec<Shown<'static>>,
-    stage: Stage,
+    /// The land as a thing of the catalogue, for its name and its card. None in space.
+    ground: Option<Thing<'static>>,
     land: Option<Land>,
     /// Made at the first look, and then kept
     space: Option<Space>,
@@ -73,12 +69,7 @@ struct App {
     paint: Paint,
     // the eyes
     camera: Gd<Camera3D>,
-    orbit: Orbit,
     walk: Walk,
-    /// Frame the things when their meshes are there
-    fresh: bool,
-    /// The camera is on the side for a line-up
-    fresh_pose: bool,
     // the interface
     pointer: Pointer,
     hud: Hud,
@@ -106,7 +97,6 @@ struct App {
     /// The regions that the names are about: they change a little after the edge
     regions: sky::Held,
     found: Vec<usize>,
-    family: Option<usize>,
     /// The thing in space that the card tells about: the last one that was clicked, or that the view came to
     selected: Option<Found>,
     /// --select: the name of a thing to select when it is there (clouds come a little after the start), and frames left
@@ -137,7 +127,7 @@ struct App {
     worst: f64,
     facts_wait: f32,
     robot: Option<Robot>,
-    /// For the robot: yaw, distance, place
+    /// For the robot: yaw, height of the eyes, place
     mark: (f32, f32, glam::DVec2),
     mark_far: f64,
 }
@@ -303,8 +293,9 @@ impl Explorer {
         let s = self.space()?;
         s.marks(None).iter().find(|m| s.under(m.at).is_some_and(|u| u.2.title == m.title && matches!(u.2.about, About::Cloud(_)))).map(|m| half + Vector2::new(m.at.x as f32, m.at.y as f32))
     }
-    pub fn item_name(&self) -> &str {
-        &self.atlas().library.items[self.view().item].name
+    /// The name of the kind of land under the feet
+    pub fn land_name(&self) -> &str {
+        self.a().ground.as_ref().map_or("", |t| t.entry.name.as_str())
     }
     pub fn triangles(&self) -> usize {
         self.a().triangles()
@@ -318,7 +309,7 @@ impl Explorer {
     }
     pub fn mark(&mut self) {
         let a = self.it.as_mut().unwrap();
-        a.mark = (a.yaw(), a.orbit.goal.distance, a.walk.at);
+        a.mark = (a.yaw(), a.walk.height, a.walk.at);
         a.mark_far = a.space.as_ref().map_or(0.0, |s| s.cam.now.far);
     }
     /// Metres from the target in space
@@ -343,8 +334,9 @@ impl Explorer {
     pub fn turned(&self) -> f32 {
         (self.a().yaw() - self.a().mark.0).abs()
     }
-    pub fn nearer(&self) -> f32 {
-        self.a().mark.1 / self.a().orbit.goal.distance
+    /// So many times lower are the eyes
+    pub fn lower(&self) -> f32 {
+        self.a().mark.1 / self.a().walk.height
     }
     pub fn walked(&self) -> f64 {
         self.a().walk.at.distance(self.a().mark.2)
@@ -355,10 +347,9 @@ impl App {
     fn new(root: &mut Gd<Node3D>, atlas: &'static Atlas, args: Args) -> Result<Self, String> {
         let paint = Paint::load()?;
         let light = Light::new(root);
-        let stage = Stage::new(root)?;
         let mut camera = Camera3D::new_alloc();
         camera.set_fov(FIELD);
-        // ragged edges on a land and a stage; not in space (`light.space`)
+        // ragged edges on a land; not in space (`light.space`)
         let rough = ballerinas_stage::render::rough::effect(args.rough);
         let mut comp = godot::classes::Compositor::new_gd();
         comp.set_compositor_effects(&array![&rough.clone().upcast::<godot::classes::CompositorEffect>()]);
@@ -383,21 +374,19 @@ impl App {
         let names = NameTags::new(&mut screen);
         let hud = Hud::new(&mut screen);
         let typed = Inbox::default();
-        let finder = Finder::new(&mut screen, "Type a name: gull, oak, dune ...", typed.clone());
+        let finder = Finder::new(&mut screen, "Type the name of a land: plain, dune ...", typed.clone());
         let (shelf_box, answers) = (Inbox::default(), Inbox::default());
         let shelf = Shelf::new(&mut screen, "Interest catalogue", &["Thing", "Your words"], shelf_box.clone());
         let ask = Ask::new(&mut screen, answers.clone());
         let pie = Pie::new(&mut screen);
         DisplayServer::singleton().call_deferred("window_set_title", &["Ballerinas explorer".to_variant()]);
 
-        let (place, things) = args.view.things(atlas);
+        let (place, ground) = args.view.ground(atlas);
         let mut a = App {
             view: args.view.clone(),
-            detail: args.detail,
             history: vec![],
             place,
-            things,
-            stage,
+            ground,
             land: None,
             space: None,
             flown: 0,
@@ -405,10 +394,7 @@ impl App {
             light,
             paint,
             camera,
-            orbit: Orbit::new(START),
             walk: Walk::new(glam::DVec2::ZERO, 0.0),
-            fresh: true,
-            fresh_pose: false,
             pointer: Pointer::default(),
             hud,
             pie,
@@ -430,7 +416,6 @@ impl App {
             card_wanted: false,
             regions: Default::default(),
             found: vec![],
-            family: None,
             selected: None,
             want: args.select.clone().map(|n| (n, 600)),
             fixed: None,
@@ -463,13 +448,11 @@ impl App {
             let s = a.space.as_mut().unwrap();
             s.cam.turn(turn.0 as f64, turn.1 as f64);
             s.cam.now = s.cam.goal;
-        } else if a.land.is_some() {
+        } else {
             a.walk.turn(turn.0, turn.1);
             a.walk.zoom(zoom);
             // a picture has no time to rise or sink
             a.walk.height /= zoom;
-        } else {
-            a.orbit.turn(turn.0, turn.1);
         }
         if a.args.card && a.want.is_some() {
             a.card_wanted = true;
@@ -499,7 +482,8 @@ impl App {
         match (&self.land, &self.space) {
             (_, Some(s)) if self.in_space() => s.ready(),
             (Some(l), _) => l.ready(),
-            _ => self.stage.settled,
+            // no land and no space: there is nothing to wait for
+            _ => true,
         }
     }
     fn in_space(&self) -> bool {
@@ -509,13 +493,13 @@ impl App {
         if let (true, Some(s)) = (self.in_space(), &self.space) {
             return s.stars();
         }
-        self.land.as_ref().map_or_else(|| self.stage.triangles(), |l| l.triangles())
+        self.land.as_ref().map_or(0, |l| l.triangles())
     }
     fn yaw(&self) -> f32 {
         if let (true, Some(s)) = (self.in_space(), &self.space) {
             return s.cam.goal.yaw as f32;
         }
-        if self.land.is_some() { self.walk.yaw } else { self.orbit.goal.yaw }
+        self.walk.yaw
     }
 
     // ---- events
@@ -615,18 +599,11 @@ impl App {
                 Act::Pan(v) => s.pan(DVec2::new(v.x as f64, v.y as f64)),
                 Act::Zoom(f) => s.zoom(f as f64, DVec2::new(from_middle.x as f64, from_middle.y as f64)),
             }
-        } else if self.land.is_some() {
+        } else {
             match act {
                 Act::Turn(v) => self.walk.turn(v.x, v.y),
                 Act::Pan(v) => self.walk.pan(v.x, v.y),
                 Act::Zoom(f) => self.walk.zoom(f),
-            }
-        } else {
-            let from_middle = at - size / 2.0;
-            match act {
-                Act::Turn(v) => self.orbit.turn(v.x, v.y),
-                Act::Pan(v) => self.orbit.pan(v.x, v.y, size.y),
-                Act::Zoom(f) => self.orbit.zoom(f, vec2(from_middle.x, from_middle.y), size.y),
             }
         }
     }
@@ -644,7 +621,7 @@ impl App {
         self.hud.help.close();
         let maps = ballerinas_core::space::map::list();
         let map = self.atlas().galaxy.map().map(|m| m.source.as_str());
-        let state = State { view: &self.view, detail: self.detail, labels: self.labels, card: self.hud.card.is_open(), maps: &maps, map, weather: self.args.weather };
+        let state = State { view: &self.view, labels: self.labels, card: self.hud.card.is_open(), maps: &maps, map, weather: self.args.weather };
         let (slices, cmds): (Vec<Slice>, Vec<Cmd>) = m.items(&state).into_iter().unzip();
         self.slices = cmds;
         self.menu = Some(m);
@@ -660,15 +637,8 @@ impl App {
         let atlas = self.atlas();
         let items = &atlas.library.items;
         self.found = atlas.search(text);
-        if let Some(f) = self.family {
-            self.found.retain(|&k| recipes::family(items[k].recipe as usize) == f);
-        }
+        self.found.retain(|&k| is_land(atlas, k));
         let all = self.found.len();
-        if text.trim().is_empty() {
-            // no text: one thing of each recipe, so the list shows how much there is
-            let mut seen = vec![false; recipes::ALL.len()];
-            self.found.retain(|&k| !std::mem::replace(&mut seen[items[k].recipe as usize], true));
-        }
         self.found.truncate(ROWS);
         let rows: Vec<String> = self.found.iter().map(|&k| format!("{}      {}", items[k].name, items[k].group.to_lowercase())).collect();
         self.finder.fill(&rows, all);
@@ -691,7 +661,7 @@ impl App {
     }
     fn show_view(&mut self) {
         let atlas = self.atlas();
-        (self.place, self.things) = self.view.things(atlas);
+        (self.place, self.ground) = self.view.ground(atlas);
         self.set_scene();
     }
 
@@ -706,7 +676,8 @@ impl App {
                 Ok(()) => return,
                 Err(e) => {
                     self.hud.say(&e);
-                    self.view.mode = Mode::One;
+                    self.view.mode = Mode::Land;
+                    (self.place, self.ground) = self.view.ground(atlas);
                 }
             }
         }
@@ -716,16 +687,15 @@ impl App {
         }
         self.light.space(false);
         self.rough(true);
-        if self.view.mode == Mode::Land {
-            let first = &self.things[0];
+        if let Some(ground) = &self.ground {
             let landing = self.view.landing(atlas, &self.place);
-            let living = Living::choose(atlas, &self.place, self.view.chosen(atlas), &landing.biome);
+            let living = Living::choose(atlas, &self.place, &landing.biome);
             // the clock of a line that was copied
             if self.args.shot.is_none() {
                 self.clock = self.args.time.take().unwrap_or(self.clock);
             }
             let mut root = self.camera.get_parent().expect("a parent").cast::<Node3D>();
-            match Land::new(&mut root, &first.thing, &living, &self.paint, self.clock, &landing) {
+            match Land::new(&mut root, ground, &living, &self.paint, self.clock, &landing) {
                 Ok(mut l) => {
                     l.sky.force = self.args.weather;
                     let clock = if self.args.shot.is_some() { self.shot_clock() } else { self.clock };
@@ -754,27 +724,12 @@ impl App {
                 }
                 Err(e) => self.hud.say(&e),
             }
-        } else {
-            self.stage.set(&self.things, self.labels && !self.bare);
-            // a line-up is clearer from higher up, and less from the side
-            if self.fresh_pose != (self.things.len() > 1) {
-                self.fresh_pose = !self.fresh_pose;
-                self.first_side();
+            self.hud.name(atlas, &self.place, ground);
+            if self.hud.card.is_open() {
+                self.hud.show_card(atlas, ground, self.all_inputs);
             }
         }
-        self.fresh = self.land.is_none();
-        self.stage.show(self.land.is_none());
         self.set_light();
-        let first = &self.things[0];
-        let more = match self.view.mode {
-            Mode::One | Mode::Land => String::new(),
-            m => format!("   ({})", m.label().to_lowercase()),
-        };
-        let title = if self.view.mode == Mode::Kinds { first.thing.entry.recipe().name } else { first.thing.title() };
-        self.hud.name(atlas, &self.place, title, &first.thing, &more);
-        if self.hud.card.is_open() {
-            self.hud.show_card(atlas, &self.things[0].thing, self.all_inputs);
-        }
     }
     /// Ragged edges on or off: the effect of the camera (render/rough.rs)
     fn rough(&mut self, on: bool) {
@@ -817,13 +772,11 @@ impl App {
             }
         }
         self.flies = true;
-        self.stage.show(false);
         self.light.space(true);
         self.rough(false);
         self.camera.set_near(0.01);
         self.camera.set_far(1000.0);
-        self.fresh = false;
-        // from a bird or a land: that card is about another thing
+        // from a land: that card is about another thing
         if !flies {
             self.hud.card.close();
         }
@@ -853,12 +806,12 @@ impl App {
             }),
         }
     }
-    /// What this view is about, in a few words: the selected thing, or the place, or the animal
+    /// What this view is about, in a few words: the selected thing, or the place, or the land
     fn title_now(&self) -> String {
         match (self.space.as_ref().filter(|_| self.in_space()), &self.selected) {
             (Some(_), Some(f)) => f.title.clone(),
             (Some(s), None) => sky::title(self.atlas(), s, &self.regions).title,
-            _ => self.things.first().map_or_else(String::new, |t| t.thing.title().to_string()),
+            _ => self.ground.as_ref().map_or_else(String::new, |t| t.title().to_string()),
         }
     }
     /// The list at the left: the entries with the words of the search, sorted by a column. Empty places go last.
@@ -979,7 +932,7 @@ impl App {
         let mut v = View { far: None, look: None, ..self.here() };
         let here = self.space.as_ref().filter(|_| self.in_space());
         let point = here.map_or_else(|| ballerinas_core::space::suns::Sun::from_star(&self.place.star).spot, |s| s.target()).ly();
-        // from a land or a thing, all levels are round its own star
+        // from a land, all levels are round its own star
         if here.is_none() && v.star.is_none() {
             v.star = Some(ballerinas_core::space::suns::Sun::from_star(&self.place.star).address());
         }
@@ -1071,16 +1024,14 @@ impl App {
             }
         }
     }
-    fn first_side(&mut self) {
-        (self.orbit.goal.yaw, self.orbit.goal.pitch) = if self.fresh_pose { (22.0, 30.0) } else { (START.yaw, START.pitch) };
-    }
     fn set_light(&mut self) {
-        // shadows and air: metres on the land, units on the stage
-        let (reach, haze) = if self.land.is_some() { (260.0, 0.00022) } else { (self.stage.wide.length() * 1.5 + 12.0, 0.0) };
-        self.light.set(&self.things[0].thing.world, self.view.hour, reach, haze);
+        if let Some(t) = &self.ground {
+            // shadows and air, in metres
+            self.light.set(&t.world, self.view.hour, 260.0, 0.00022);
+        }
     }
 
-    /// Shows the thing of a line-up that is at a place in the window
+    /// Goes to the thing in space that is at a place in the window
     fn go(&mut self, at: Vector2) {
         if self.in_space() {
             let p = at - self.size() / 2.0;
@@ -1090,17 +1041,6 @@ impl App {
                 self.selected = Some(found);
                 self.name_space();
             }
-            return;
-        }
-        if self.land.is_some() || self.things.len() < 2 {
-            return;
-        }
-        let near = self.stage.places().enumerate()
-            .filter(|(_, (p, _))| !self.camera.is_position_behind(v3(*p)))
-            .map(|(k, (p, _))| (self.camera.unproject_position(v3(p)).distance_to(at), k))
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-        if let Some((_, k)) = near {
-            self.change(self.view.pick(self.atlas(), k));
         }
     }
 
@@ -1111,32 +1051,10 @@ impl App {
 
     fn run(&mut self, c: Cmd) {
         let atlas = self.atlas();
-        let n = atlas.library.items.len();
         let mut v = self.view.clone();
-        let lives = |k: usize, life: Life| life.families().contains(&recipes::family(atlas.library.items[k].recipe as usize));
         match c {
             Cmd::Open(m) => return if self.menu == Some(m) { self.close_menu() } else { self.open_menu(m) },
-            Cmd::Item(life, by) => {
-                // the next one of this sort, in the order of the catalogue
-                let step = |k: usize| (k as i64 + by.signum()).rem_euclid(n as i64) as usize;
-                v.item = step(v.item);
-                while !lives(v.item, life) {
-                    v.item = step(v.item);
-                }
-                v.mode = v.mode.of_things();
-            }
             Cmd::World(by) => (v.world, v.star, v.at, v.far, v.look) = (v.world.saturating_add_signed(by), None, At::Planet, None, None),
-            Cmd::Me(by) => v.me = v.me.saturating_add_signed(by),
-            Cmd::RandomItem(life) => {
-                // each recipe has the same chance: else most things are of the few large groups
-                let all: Vec<usize> = (0..recipes::ALL.len()).filter(|&r| life.families().contains(&recipes::family(r))).collect();
-                let r = all[self.random() as usize % all.len()];
-                let of: Vec<usize> = (0..n).filter(|&k| atlas.library.items[k].recipe as usize == r).collect();
-                if !of.is_empty() {
-                    v.item = of[self.random() as usize % of.len()];
-                }
-                v.mode = v.mode.of_things();
-            }
             Cmd::RandomWorld => (v.world, v.star, v.at, v.far, v.look) = (self.random() % 100_000, None, At::Planet, None, None),
             Cmd::Closest => {
                 let Some(star) = self.closest() else { return };
@@ -1175,7 +1093,6 @@ impl App {
                 }
                 return;
             }
-            Cmd::Detail(d) => return self.detail = d,
             Cmd::Moves => {
                 self.view.moves = !self.view.moves;
                 if self.in_space() {
@@ -1185,12 +1102,11 @@ impl App {
                     let date = s.time.short();
                     return self.hud.say(&if on { "The planets move: time is fast".to_string() } else { format!("Time is as slow as real. It is {date}. V, Now: back to today") });
                 }
-                self.fresh = self.land.is_none();
                 return;
             }
             Cmd::Labels => {
                 self.labels = !self.labels;
-                return self.stage.labels(self.labels);
+                return;
             }
             Cmd::Card | Cmd::Inputs if self.in_space() => {
                 if self.hud.card.is_open() {
@@ -1217,7 +1133,9 @@ impl App {
                     self.hud.card.close();
                 } else {
                     self.all_inputs = all;
-                    self.hud.show_card(atlas, &self.things[0].thing, all);
+                    if let Some(t) = &self.ground {
+                        self.hud.show_card(atlas, t, all);
+                    }
                 }
                 return;
             }
@@ -1225,11 +1143,10 @@ impl App {
                 self.bare = !self.bare;
                 self.hud.show(!self.bare);
                 self.hud.card.close();
-                return self.stage.labels(self.labels && !self.bare);
+                return;
             }
             Cmd::Help => return if self.hud.help.is_open() { self.hud.help.close() } else { self.hud.show_help() },
-            Cmd::Find(family) => {
-                self.family = Some(family);
+            Cmd::FindLand => {
                 self.finder.open();
                 return self.find("");
             }
@@ -1249,9 +1166,6 @@ impl App {
                 }
                 if let Some(l) = &self.land {
                     self.walk = l.start();
-                } else {
-                    self.first_side();
-                    self.fresh = true;
                 }
                 return;
             }
@@ -1282,7 +1196,7 @@ impl App {
                 return self.fill_shelf();
             }
             Cmd::Snapshot => {
-                let name: String = atlas.library.items[self.view.item].name.chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
+                let name: String = self.title_now().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
                 let dir = format!("{}../out", ProjectSettings::singleton().globalize_path("res://"));
                 let file = format!("{dir}/{name}-{}.png", Clock::singleton().get_unix_time_from_system() as u64);
                 let ok = std::fs::create_dir_all(&dir).is_ok() && self.save(&file);
@@ -1338,7 +1252,7 @@ impl App {
             let cmd = self.slices.get(k).copied();
             match (cmd, self.menu) {
                 (Some(Cmd::Open(_)), _) => {}
-                // N, F, then N N N: from kind to kind
+                // `, L, then N N N: from world to world
                 (Some(c), Some(m)) if c.steps() => self.again = Some(m),
                 _ => self.close_menu(),
             }
@@ -1391,8 +1305,8 @@ impl App {
                 Row::Typed(t) => self.find(&t),
                 Row::Chosen(k) => {
                     self.finder.close();
-                    if let Some(&item) = self.found.get(k) {
-                        self.change(View { item, mode: self.view.mode.of_things(), ..self.view.clone() });
+                    if let Some(&k) = self.found.get(k) {
+                        self.change(View { land: Some(k), mode: Mode::Land, ..self.here() });
                     }
                 }
             }
@@ -1429,9 +1343,6 @@ impl App {
         } else if self.land.is_some() {
             self.walk.zoom((zoom * step * 1.8).exp());
             self.on_land(step, go, fast)
-        } else {
-            go.x += zoom;
-            self.on_stage(step, go, fast)
         }
         if !self.in_space() {
             let size = self.size();
@@ -1448,7 +1359,7 @@ impl App {
             let where_ = if self.in_space() {
                 self.name_space();
                 sky::facts(self.space.as_ref().unwrap(), fast as f64)
-            } else if self.land.is_some() { format!("eyes {} over the ground", length(self.walk.height)) } else if self.stage.same_size { "not at one scale".into() } else { format!("1 square: {}", length(self.stage.square())) };
+            } else { format!("eyes {} over the ground", length(self.walk.height)) };
             let what = if self.in_space() { "stars" } else { "triangles" };
             self.hud.facts(&format!("{where_}\n{} {what}, {:.0} frames/s", thousands(self.triangles()), Engine::singleton().get_frames_per_second()));
         }
@@ -1522,27 +1433,6 @@ impl App {
         self.camera.get_window().map_or(1.0, |w| w.get_size().y as f32 / self.size().y.max(1.0)).max(0.5)
     }
 
-    fn on_stage(&mut self, dt: f32, go: Vec3, fast: f32) {
-        let size = self.size();
-        self.orbit.zoom((go.x * dt * 1.5 * fast.min(3.0)).exp(), glam::Vec2::ZERO, size.y);
-        self.orbit.turn(go.y * dt * 360.0 * fast.min(3.0), go.z * dt * 240.0 * fast.min(3.0));
-        self.orbit.update(dt);
-        let moves = self.view.moves.then_some(self.clock);
-        // the first mesh is for the distance that the camera will have, about
-        let eye = if self.fresh { Vec3::X * (1.2 + 0.7 * self.stage.wide.max_element()) } else { self.orbit.now.eye() };
-        self.stage.update(&self.things, &self.paint, eye, size.y, self.detail.pixels(), moves, dt);
-        if std::mem::take(&mut self.fresh) {
-            self.orbit.frame(self.stage.ends(), size.x / size.y);
-            if self.frames <= 1 {
-                self.orbit.goal.distance /= self.args.zoom;
-            }
-            self.orbit.now = self.orbit.goal;
-        }
-        let p = &self.orbit.now;
-        self.camera.set_near((p.distance * 0.02).min(0.05));
-        self.camera.set_far(p.distance * 10.0 + 400.0);
-        self.camera.look_at_from_position(v3(p.eye()), v3(p.target));
-    }
 }
 
 fn thousands(n: usize) -> String {

@@ -6,7 +6,7 @@ use godot::classes::ArrayMesh;
 use godot::obj::{EngineBitfield, EngineEnum};
 use godot::prelude::*;
 
-/// Metres for one unit of the scene. A mite and a mountain are both about one unit on the stage, because the
+/// Metres for one unit of the scene. A mite and a mountain are both about one unit, because the
 /// graphics card has 32-bit numbers.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Units(pub f32);

@@ -1,11 +1,9 @@
 //! Cameras as numbers.
 
 mod drift;
-mod orbit;
 mod walk;
 
 pub use drift::{Drift, Gaze};
-pub use orbit::{Orbit, Pose as OrbitPose};
 pub use walk::Walk;
 
 /// Degrees from top to bottom of the window

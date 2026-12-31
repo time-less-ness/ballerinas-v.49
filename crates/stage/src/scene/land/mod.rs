@@ -51,27 +51,26 @@ pub struct Living<'a> {
 }
 
 impl<'a> Living<'a> {
-    /// Kinds for a land: the same for one place each time. `first` is an entry that must be there, if it can live
-    /// on a land. Kinds whose needs (in the catalogue) fit the biome come first, then those with no needs of land.
-    pub fn choose(atlas: &'a Atlas, place: &Place, first: Option<usize>, biome: &Biome) -> Self {
+    /// Kinds for a land: the same for one place each time. Kinds whose needs (in the catalogue) fit the biome come first, then those with no needs of land.
+    pub fn choose(atlas: &'a Atlas, place: &Place, biome: &Biome) -> Self {
         let pick = |formula: &str, reach: std::ops::Range<f32>, n: usize, low: bool| {
             let mut all: Vec<(u8, u64, usize)> = atlas.library.items.iter().enumerate()
                 // no sea weed on the land
                 .filter(|(_, e)| e.recipe().make.formula() == formula && !["sea", "Sea", "water weed", "Kelp"].iter().any(|w| e.group.contains(w)))
                 .map(|(k, e)| {
                     let fit = 3 - biome.fits(atlas.levels[e.lod as usize].needs_of(e.item as usize));
-                    if Some(k) == first { (0, 0, k) } else { (fit, seed(&[place.land, e.plan.item]).max(1), k) }
+                    (fit, seed(&[place.land, e.plan.item]), k)
                 })
                 .collect();
             all.sort_unstable();
             let mut out: Vec<Thing<'a>> = vec![];
             let mut seen = vec![];
-            for (_, lot, k) in all {
+            for (_, _, k) in all {
                 // two trees with one recipe look too much the same
                 let e = &atlas.library.items[k];
                 // a bush sits on the ground: not a small tree on a stick
                 let bush = matches!(&e.recipe().make, Make::Tree(p) if p.low());
-                if lot != 0 && (seen.contains(&e.recipe) || (low && !bush)) {
+                if seen.contains(&e.recipe) || (low && !bush) {
                     continue;
                 }
                 let t = atlas.thing(k, place, 1);
@@ -87,7 +86,7 @@ impl<'a> Living<'a> {
         };
         // the desert of the planet, a little moved by the land
         let dry = (biome.desert() as f64 + 0.25 * (u01(seed(&[place.land, text_hash("dry")])) - 0.5)).clamp(0.0, 1.0);
-        let small = plants::SMALL.map(|(formula, reach, n, lives)| if lives.contains(&dry) || first.is_some_and(|k| atlas.library.items[k].recipe().make.formula() == formula) { pick(formula, reach, n, false) } else { vec![] });
+        let small = plants::SMALL.map(|(formula, reach, n, lives)| if lives.contains(&dry) { pick(formula, reach, n, false) } else { vec![] });
         Living { trees: pick("TREE", 2.5..24.0, 4, false), bushes: pick("TREE", 0.15..1.6, 3, true), birds: pick("FLYER", 0.06..12.0, 4, false), small, dry, walkers: pick("WALKER", 0.03..9.0, 3, false), vines: pick("VINE", 0.5..40.0, 8, false), reeds: if lake::amount(biome) > 0.0 { lake::reeds(atlas, place) } else { vec![] } }
     }
 }

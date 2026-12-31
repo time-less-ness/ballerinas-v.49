@@ -67,16 +67,22 @@ float sq(float x) { return x * x; }
 // the one of the graphics card is not exact for large negative numbers
 float arsinh(float x) { return sign(x) * log(abs(x) + sqrt(x * x + 1.0)); }
 
+// the light of the bulge and of the halo round it
+float bulge_at(vec3 p) {
+	return 1.5 * pow(1.0 + (dot(p.xy, p.xy) + 1.7 * p.z * p.z) / 5.0, -2.1) + 0.10 * exp(-length(p * vec3(1.0, 1.0, 1.3)) / 3.5);
+}
+
 // The disc. Returns light, and how far away the middle of that light is.
 vec4 galaxy(vec3 d, float lot) {
-	// the part of the ray in a flat cylinder
+	// the part of the ray in a cylinder, so high that the bulge is black at its top: lower, and the bulge has a flat top
+	const float HIGH = 30.0;
 	float a = dot(d.xy, d.xy), b = dot(eye.xy, d.xy), c = dot(eye.xy, eye.xy) - 54.0 * 54.0;
 	float h = b * b - a * c;
 	if (h <= 0.0) return vec4(0.0, 0.0, 0.0, 1.0);
 	h = sqrt(h);
 	float t0 = (-b - h) / a, t1 = (-b + h) / a;
 	float dz = abs(d.z) < 1e-5 ? 1e-5 : d.z;
-	float z0 = (-9.0 * sign(dz) - eye.z) / dz, z1 = (9.0 * sign(dz) - eye.z) / dz;
+	float z0 = (-HIGH * sign(dz) - eye.z) / dz, z1 = (HIGH * sign(dz) - eye.z) / dz;
 	t0 = max(max(t0, z0), 0.0);
 	t1 = min(t1, z1);
 	if (t1 <= t0) return vec4(0.0, 0.0, 0.0, 1.0);
@@ -84,18 +90,33 @@ vec4 galaxy(vec3 d, float lot) {
 	// (a smooth change at the horizon, or there is a seam)
 	float mid = clamp(-eye.z * dz / (dz * dz + 1e-4), t0, t1), w = 0.10 / max(abs(d.z), 0.03);
 	float s0 = arsinh((t0 - mid) / w), s1 = arsinh((t1 - mid) / w);
-	const int STEPS = 28;
-	float ds = (s1 - s0) / float(STEPS), old = t0;
+	// and some are where it goes past the core: far from the disc the others are too long there, and the bulge gets a pattern
+	const float CORE = 2.0;
+	float core = clamp(-dot(eye, d), t0, t1);
+	float c0 = arsinh((t0 - core) / CORE), c1 = arsinh((t1 - core) / CORE);
+	const int STEPS = 28, CORE_STEPS = 6;
+	float ds = (s1 - s0) / float(STEPS), dc = (c1 - c0) / float(CORE_STEPS), old = t0;
+	int i = 1, j = 1;                                       // the next end of a step, of each of the two
+	float disc_end = mid + w * sinh(s0 + ds), core_end = core + CORE * sinh(c0 + dc);
 	vec3 light = vec3(0.0);
 	float through = 1.0, all = 0.0, way_ = 0.0;
-	for (int i = 0; i < STEPS && through > 0.01; i++) {
-		float t = mid + w * sinh(s0 + ds * (float(i) + lot));
-		float next = mid + w * sinh(s0 + ds * float(i + 1));
-		float dt = next - old;
-		old = next;
+	for (int n = 0; n < STEPS + CORE_STEPS - 1 && through > 0.01; n++) {
+		float next;
+		if (j >= CORE_STEPS || (i < STEPS && disc_end <= core_end)) {
+			next = i < STEPS ? disc_end : t1;
+			i++;
+			disc_end = mid + w * sinh(s0 + ds * float(i));
+		} else {
+			next = core_end;
+			j++;
+			core_end = core + CORE * sinh(c0 + dc * float(j));
+		}
+		float dt = max(next - old, 0.0), t = old + dt * lot;
+		// the bulge is smooth: two fixed places in each step (Gauss) are nearly exact, and `lot` makes no pattern in it
+		float bulge = 0.5 * (bulge_at(eye + d * (old + 0.2113249 * dt)) + bulge_at(eye + d * (old + 0.7886751 * dt)));
+		old = max(next, old);
 		vec3 p = eye + d * t;
 		float r = length(p.xy);
-		float bulge = 1.5 * pow(1.0 + (dot(p.xy, p.xy) + 1.7 * p.z * p.z) / 5.0, -2.1) + 0.10 * exp(-length(p * vec3(1.0, 1.0, 1.3)) / 3.5);
 		float rim = 1.0 - smoothstep(38.0, 53.0, r);
 		vec4 m = vec4(0.0);
 		vec3 own = vec3(1.0);

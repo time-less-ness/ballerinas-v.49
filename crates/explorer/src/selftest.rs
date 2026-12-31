@@ -3,7 +3,7 @@
 use crate::app::Explorer;
 use crate::command::*;
 use crate::menus::Menu;
-use crate::view::{Detail, Mode};
+use crate::view::Mode;
 use ballerinas_stage::scene::Hour;
 use godot::classes::{Input, InputEventKey, InputEventMagnifyGesture, InputEventMouseButton, InputEventMouseMotion, InputEventPanGesture};
 use godot::global::{Key, MouseButton, MouseButtonMask};
@@ -47,15 +47,16 @@ pub struct Robot {
 
 const MIDDLE: Vector2 = Vector2::new(400.0, 300.0);
 
-/// Things, lands, menus and all commands
-fn things() -> Vec<Step> {
+/// Lands, menus and all commands
+fn lands() -> Vec<Step> {
     use Step::*;
     let middle = MIDDLE;
     let mut s = vec![
-        See("a mesh", |e| e.triangles() > 1000),
-        Mark, Drag(middle, middle + Vector2::new(120.0, 30.0)), Wait(20), See("a drag turns it", |e| e.turned() > 5.0),
-        Mark, Fingers(Vector2::new(6.0, 3.0)), Wait(20), See("two fingers turn it", |e| e.turned() > 2.0),
-        Mark, Pinch(1.5), Wait(20), See("a pinch goes nearer", |e| e.nearer() > 1.3),
+        Wait(20), See("the land is complete", |e| e.ready() && e.triangles() > 1000),
+        Mark, Drag(middle, middle + Vector2::new(120.0, 30.0)), Wait(20), See("a drag looks round", |e| e.turned() > 5.0),
+        Mark, Fingers(Vector2::new(6.0, 3.0)), Wait(20), See("two fingers look round", |e| e.turned() > 2.0),
+        Mark, Pinch(1.5), Wait(60), See("a pinch brings the eyes lower", |e| e.lower() > 1.3),
+        Mark, Hold(self::Key::RIGHT, 20), See("an arrow key looks round", |e| e.turned() > 5.0),
         Do(Cmd::Frame),
         // a pie by keys: V, L(ight), E(vening)
         Key(self::Key::V), See("V opens a menu", |e| e.menu() == Some(Menu::View)),
@@ -65,18 +66,13 @@ fn things() -> Vec<Step> {
         Key(self::Key::N), Key(self::Key::ESCAPE), See("Esc closes", |e| e.menu().is_none()),
         Key(self::Key::QUOTELEFT), Click(Vector2::new(2.0, 2.0)), See("a click beside closes", |e| e.menu().is_none()),
         // find
-        Key(self::Key::N), See("N opens a menu", |e| e.menu() == Some(Menu::Navigation)), Key(self::Key::E), See("E is flora", |e| e.menu() == Some(Menu::Flora)), Key(self::Key::P), See("the finder is open", |e| e.finding()), Type("oak"), Key(self::Key::ENTER), Wait(3),
-        See("an oak", |e| !e.finding() && e.item_name().contains("oak")),
-        Key(self::Key::B), Wait(2), See("back to the bird", |e| e.item_name() == "ash gull"),
-        // the menu of the animals stays open from kind to kind
-        Key(self::Key::N), Key(self::Key::F), See("F is fauna", |e| e.menu() == Some(Menu::Fauna)), Key(self::Key::N), Wait(2), See("the next animal", |e| e.item_name() != "ash gull" && e.menu() == Some(Menu::Fauna)),
-        Key(self::Key::K), Wait(2), See("the animal before", |e| e.item_name() == "ash gull"), Key(self::Key::ESCAPE),
-        Key(self::Key::RIGHT), Key(self::Key::UP), Key(self::Key::PERIOD), Wait(2), See("arrows change nothing", |e| e.item_name() == "ash gull" && e.view().world == 0 && e.view().me == 1),
+        Key(self::Key::N), See("N opens a menu", |e| e.menu() == Some(Menu::Navigation)), Key(self::Key::ESCAPE),
+        Do(Cmd::FindLand), Wait(2), See("the finder is open", |e| e.finding()), Type("plain"), Key(self::Key::ENTER), Wait(5),
+        See("a plain", |e| !e.finding() && e.view().land.is_some() && !e.land_name().is_empty()),
+        Key(self::Key::B), Wait(5), See("back to the land that fits", |e| e.view().land.is_none() && e.view().mode == Mode::Land),
         Key(self::Key::SPACE), Wait(5), See("it moves", |e| e.view().moves), Key(self::Key::SPACE),
         Key(self::Key::I), See("a card", |e| e.card_open()), Key(self::Key::TAB), Key(self::Key::I), See("no card", |e| !e.card_open()),
         Key(self::Key::SLASH), Key(self::Key::ESCAPE),
-        // a click on a thing of a line-up
-        Do(Cmd::Mode(Mode::Kinds)), Wait(3), Do(Cmd::Go), Wait(2), See("G goes to one thing", |e| e.view().mode == Mode::One),
     ];
     for m in Mode::ALL {
         s.extend([Do(Cmd::Mode(m)), Wait(4), See("a mesh in each mode", |e| e.triangles() > 100)]);
@@ -92,14 +88,12 @@ fn things() -> Vec<Step> {
         Do(Cmd::World(1)), Wait(5), See("the next land", |e| e.view().world == 1 && e.view().mode == Mode::Land),
         Do(Cmd::Back), Wait(5), See("back to the land before", |e| e.view().world == 0 && e.view().mode == Mode::Land),
         Do(Cmd::World(1)), Wait(5),
-        Do(Cmd::Mode(Mode::One)),
     ]);
     s.extend(Hour::ALL.map(|h| Do(Cmd::Hour(h))));
-    s.extend(Detail::ALL.map(|d| Do(Cmd::Detail(d))));
-    // all commands of the table, and many random things
+    // all commands of the table, and some random worlds
     s.extend(KEYS.iter().filter(|b| !matches!(b.cmd, Cmd::Snapshot | Cmd::Copy)).flat_map(|b| [Do(b.cmd), Wait(1), Key(self::Key::ESCAPE)]));
-    s.push(Do(Cmd::Mode(Mode::One)));
-    s.extend((0..60).flat_map(|k| [Do(if k % 2 == 0 { Cmd::RandomItem(if k % 4 == 0 { Life::Fauna } else { Life::Flora }) } else { Cmd::RandomWorld }), Wait(2), See("a mesh for a random thing", |e| e.triangles() > 10)]));
+    s.extend([Do(Cmd::Mode(Mode::Land)), Wait(5)]);
+    s.extend((0..6).flat_map(|_| [Do(Cmd::RandomWorld), Wait(5), See("a random land", |e| e.ready() && e.triangles() > 1000)]));
     s
 }
 
@@ -144,18 +138,17 @@ fn space() -> Vec<Step> {
         Key(self::Key::KEY_7), Wait(400), Key(self::Key::KEY_5), Wait(400), See("a cloud has a name", |e| e.a_cloud().is_some()), ClickCloud, Wait(3), See("a click selects a cloud", |e| e.selected().is_some_and(|s| s.1)),
         Key(self::Key::I), Wait(20), See("the card of the cloud", |e| e.card_open() && e.selected().is_some_and(|s| s.1)), Key(self::Key::I),
         Do(Cmd::RandomWorld), Wait(5),
-        Do(Cmd::Item(Life::Fauna, 1)), Wait(3), See("an animal from space", |e| e.view().mode == Mode::One), Do(Cmd::Mode(Mode::Space)), Wait(10),
     ]);
     // and down again, a level at a time: through the clouds to the ground
     s.extend((0..10).flat_map(|_| [Key(self::Key::EQUAL), Wait(70)]));
-    s.extend([See("the zoom lands", |e| e.view().mode == Mode::Land), Do(Cmd::Mode(Mode::One))]);
+    s.extend([See("the zoom lands", |e| e.view().mode == Mode::Land)]);
     s
 }
 
 impl Robot {
-    /// Part 1: things and lands. Part 2: space. They can run at the same time.
+    /// Part 1: lands and menus. Part 2: space. They can run at the same time.
     pub fn new(part: u8) -> Self {
-        Robot { steps: match part { 1 => things(), _ => space() }, next: 0, wait: 8, patience: 0, since: None, held: None, worst: 0.0, faults: vec![] }
+        Robot { steps: match part { 1 => lands(), _ => space() }, next: 0, wait: 8, patience: 0, since: None, held: None, worst: 0.0, faults: vec![] }
     }
 }
 

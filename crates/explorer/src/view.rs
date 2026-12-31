@@ -1,6 +1,5 @@
 //! What is on the screen. A view is a few numbers, and the same numbers give the same picture.
 
-use crate::hud::length;
 use ballerinas_core::biome::{Biome, Landing};
 use ballerinas_core::galaxy::{Galaxy, Living};
 use ballerinas_core::atlas::{Atlas, Thing};
@@ -8,23 +7,12 @@ use ballerinas_core::place::Place;
 use ballerinas_core::space::suns::{Sun, SUNLIKE};
 use ballerinas_core::space::Spot;
 use ballerinas_core::time::Time;
-use ballerinas_stage::scene::{Goal, Hour, Shown};
+use ballerinas_stage::scene::{Goal, Hour};
 use ballerinas_core::weather::Kind;
 use glam::{DVec2, DVec3};
 
-/// Things in a line-up
-const MANY: u64 = 15;
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
-    /// One thing
-    One,
-    /// One kind on 15 worlds
-    Worlds,
-    /// 15 of one kind on one world
-    Folk,
-    /// 15 kinds with the same recipe
-    Kinds,
     /// Stand on the land
     Land,
     /// From over a planet to the full galaxy
@@ -72,43 +60,17 @@ impl At {
 }
 
 impl Mode {
-    pub const ALL: [Mode; 6] = [Mode::One, Mode::Worlds, Mode::Folk, Mode::Kinds, Mode::Land, Mode::Space];
+    pub const ALL: [Mode; 2] = [Mode::Land, Mode::Space];
     /// For --mode
     pub fn name(self) -> &'static str {
-        match self { Mode::One => "one", Mode::Worlds => "worlds", Mode::Folk => "folk", Mode::Kinds => "kinds", Mode::Land => "land", Mode::Space => "space" }
-    }
-    /// The mode that shows an animal or a plant that was chosen: space has none to show
-    pub fn of_things(self) -> Mode {
-        if self == Mode::Space { Mode::One } else { self }
+        match self { Mode::Land => "land", Mode::Space => "space" }
     }
     /// For menus
     pub fn label(self) -> &'static str {
         match self {
-            Mode::One => "One thing",
-            Mode::Worlds => "Many worlds",
-            Mode::Folk => "Individuals",
-            Mode::Kinds => "Kinds like it",
             Mode::Land => "Stand on the land",
             Mode::Space => "Fly in space",
         }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Detail {
-    High,
-    Medium,
-    Low,
-}
-
-impl Detail {
-    pub const ALL: [Detail; 3] = [Detail::High, Detail::Medium, Detail::Low];
-    pub fn name(self) -> &'static str {
-        match self { Detail::High => "high", Detail::Medium => "medium", Detail::Low => "low" }
-    }
-    /// Pixels for the smallest detail
-    pub fn pixels(self) -> f32 {
-        match self { Detail::High => 1.0, Detail::Medium => 2.5, Detail::Low => 8.0 }
     }
 }
 
@@ -146,8 +108,11 @@ pub struct Stand {
     pub weather: Option<Kind>,
 }
 
-/// The kind that shows when nobody chose one. A land needs no kind: there it is as if there were none.
-pub const FIRST: &str = "ash gull";
+/// A kind of land that a person can walk on
+pub fn is_land(atlas: &Atlas, k: usize) -> bool {
+    let e = &atlas.library.items[k];
+    e.recipe().make.formula() == "TERRAIN" && (900.0..200_000.0).contains(&e.level())
+}
 
 /// The time of the day as 17:34:12, and back to a part of the day
 pub fn day_text(part: f32) -> String {
@@ -168,12 +133,12 @@ fn distance(m: f64) -> String {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct View {
-    /// The number of the kind in `library.items`
-    pub item: usize,
+    /// The kind of land that somebody chose, a number in `library.items`. None: one that fits the place.
+    pub land: Option<usize>,
     /// World number `world` of the run `seed`
     pub seed: u64,
     pub world: u64,
-    /// Which one of the kind
+    /// Which one of the lands of that place
     pub me: u64,
     pub mode: Mode,
     pub hour: Hour,
@@ -197,33 +162,14 @@ pub fn hour_of(part: f32) -> Hour {
 }
 
 impl View {
-    /// The things to show, and the place of the first one. For `Mode::Land` it is the land.
-    pub fn things<'a>(&self, atlas: &'a Atlas) -> (Place, Vec<Shown<'a>>) {
+    /// The living planet, and on a land the land itself
+    pub fn ground<'a>(&self, atlas: &'a Atlas) -> (Place, Option<Thing<'a>>) {
         let here = self.place(atlas);
-        let things = match self.mode {
-            Mode::One | Mode::Space => {
-                let thing = atlas.thing(self.item, &here, self.me);
-                vec![Shown { label: String::new(), thing }]
-            }
-            Mode::Land => {
-                let l = self.landing(atlas, &here);
-                vec![Shown { label: String::new(), thing: atlas.thing(self.land(atlas, &here, &l.biome), &here, l.seed(self.me)) }]
-            }
-            Mode::Worlds => (0..MANY).map(|k| {
-                let place = Place::random(atlas, self.seed, self.world + k);
-                let thing = atlas.thing(self.item, &place, self.me);
-                Shown { label: two_lines(&thing, &place.names.planet), thing }
-            }).collect(),
-            Mode::Folk => (0..MANY).map(|k| {
-                let thing = atlas.thing(self.item, &here, self.me + k);
-                Shown { label: format!("no. {}", self.me + k), thing }
-            }).collect(),
-            Mode::Kinds => self.kinds(atlas).into_iter().map(|k| {
-                let thing = atlas.thing(k, &here, self.me);
-                Shown { label: format!("{}, {}", two_lines(&thing, &thing.entry.name), length(2.0 * thing.reach())), thing }
-            }).collect(),
-        };
-        (here, things)
+        let thing = (self.mode == Mode::Land).then(|| {
+            let l = self.landing(atlas, &here);
+            atlas.thing(self.kind(atlas, &here, &l.biome), &here, l.seed(self.me))
+        });
+        (here, thing)
     }
     fn own_star(&self, g: &Galaxy) -> Option<(Sun, Option<Living>)> {
         let sun = g.sun(self.star.as_ref()?)?;
@@ -255,34 +201,16 @@ impl View {
             _ => Goal::Star(Box::new(sun), false),
         }
     }
-    /// The view of one thing of a line-up
-    pub fn pick(&self, atlas: &Atlas, k: usize) -> View {
-        let mut v = View { mode: Mode::One, ..self.clone() };
-        match self.mode {
-            Mode::Worlds => v.world += k as u64,
-            Mode::Folk => v.me += k as u64,
-            Mode::Kinds => v.item = self.kinds(atlas)[k],
-            Mode::One | Mode::Land | Mode::Space => {}
-        }
-        v
-    }
-    fn kinds(&self, atlas: &Atlas) -> Vec<usize> {
-        let items = &atlas.library.items;
-        let recipe = items[self.item].recipe;
-        // this one first, then the next ones, round the end
-        (0..items.len()).map(|k| (k + self.item) % items.len()).filter(|&k| items[k].recipe == recipe).take(MANY as usize).collect()
-    }
     /// The place on the planet where the land is, and its biome
     pub fn landing(&self, atlas: &Atlas, here: &Place) -> Landing {
         Landing::new(&atlas.galaxy, here, self.spot, hour_part(self.hour))
     }
-    /// The land under the feet: the item itself if it is a land that a person can walk on. Else a land whose form
+    /// The kind of land under the feet: the one that somebody chose. Else a land whose form
     /// fits the biome: mountains where the planet is high, plains where it is green and low, tables in a desert.
-    fn land(&self, atlas: &Atlas, here: &Place, b: &Biome) -> usize {
+    fn kind(&self, atlas: &Atlas, here: &Place, b: &Biome) -> usize {
         let items = &atlas.library.items;
-        let is_land = |k: usize| items[k].recipe().make.formula() == "TERRAIN" && (900.0..200_000.0).contains(&items[k].level());
-        if is_land(self.item) {
-            return self.item;
+        if let Some(k) = self.land {
+            return k;
         }
         let (high, plain, desert) = (b.high.max(b.rock), b.green * (1.0 - b.high), b.desert());
         let score = |k: usize| {
@@ -297,17 +225,12 @@ impl View {
             let needs = [-1.5, 0.0, 0.4][b.fits(atlas.levels[e.lod as usize].needs_of(e.item as usize)) as usize];
             form + needs + 0.8 * ballerinas_core::seed::u01(ballerinas_core::seed::seed(&[here.land, e.plan.item])) as f32
         };
-        (0..items.len()).filter(|&k| is_land(k)).max_by(|&a, &b| score(a).total_cmp(&score(b))).expect("a land")
-    }
-
-    /// The kind that somebody chose. None: it is the first one of the program.
-    pub fn chosen(&self, atlas: &Atlas) -> Option<usize> {
-        (atlas.search(FIRST).first() != Some(&self.item)).then_some(self.item)
+        (0..items.len()).filter(|&k| is_land(atlas, k)).max_by(|&a, &b| score(a).total_cmp(&score(b))).expect("a land")
     }
 
     /// The command that opens this view again: only what makes the picture. In space that is the target (with its star),
-    /// the distance, the direction, the date and what is selected; the animal and the world do not show there. On a
-    /// world it is the thing and its place: a star, or the world number.
+    /// the distance, the direction, the date and what is selected; the world does not show there. On a
+    /// land it is its kind, if somebody chose it, and its place: a star, or the world number.
     pub fn line(&self, atlas: &Atlas, x: &Extra) -> String {
         let quote = |t: &str| format!("'{}'", t.replace(['\'', '’'], ""));
         let mut a = vec![format!("--mode={}", self.mode.name())];
@@ -329,17 +252,16 @@ impl View {
                 a.push(format!("--select={}", quote(s)));
             }
         } else {
-            // on a land the first kind is not a choice of anybody
-            if self.mode != Mode::Land || self.chosen(atlas).is_some() {
-                a.push(format!("--item={}", quote(&atlas.library.items[self.item].name)));
+            if let Some(k) = self.land {
+                a.push(format!("--item={}", quote(&atlas.library.items[k].name)));
             }
             match &self.star {
                 Some(s) => a.push(format!("--star={}", quote(s))),
                 None => a.extend([format!("--seed={}", self.seed), format!("--world={}", self.world)]),
             }
-            let stand = x.stand.as_ref().filter(|_| self.mode == Mode::Land);
+            let stand = x.stand.as_ref();
             a.extend([format!("--me={}", self.me), format!("--hour={}", stand.map_or(self.hour.name().to_string(), |s| day_text(s.day)))]);
-            if let (Mode::Land, Some([la, lo])) = (self.mode, self.spot) {
+            if let Some([la, lo]) = self.spot {
                 // all the digits: a thousandth of a degree is a hundred metres, and that is another land
                 a.push(format!("--spot={la},{lo}"));
             }
@@ -362,36 +284,21 @@ impl View {
     }
 }
 
-fn two_lines(t: &Thing, second: &str) -> String {
-    if t.title() == second { second.to_string() } else { format!("{}\n{second}", t.title()) }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use ballerinas_core::space::ladder;
 
     #[test]
-    fn a_pick_is_the_thing_that_was_shown() {
+    fn a_land_is_the_one_that_was_chosen() {
         let atlas = Atlas::load();
-        let mut v = View { item: atlas.search("ash gull")[0], seed: 7, world: 2, me: 5, mode: Mode::One, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
-        for mode in Mode::ALL {
-            v.mode = mode;
-            let all = v.things(&atlas).1;
-            assert!(!all.is_empty());
-            if mode == Mode::Space {
-                assert!(matches!(v.goal(&atlas), Goal::Body(..)));
-                continue;
-            }
-            if mode == Mode::Land {
-                assert_eq!(all[0].thing.entry.recipe().make.formula(), "TERRAIN");
-                continue;
-            }
-            for k in [0, all.len() - 1] {
-                let one = v.pick(&atlas, k).things(&atlas).1;
-                assert_eq!((&one[0].thing.entry.name, one[0].thing.values), (&all[k].thing.entry.name, all[k].thing.values), "{mode:?} {k}");
-            }
-        }
+        let mut v = View { land: None, seed: 7, world: 2, me: 5, mode: Mode::Land, hour: Hour::Morning, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
+        assert_eq!(v.ground(&atlas).1.unwrap().entry.recipe().make.formula(), "TERRAIN");
+        let k = (0..atlas.library.items.len()).rfind(|&k| is_land(&atlas, k)).unwrap();
+        v.land = Some(k);
+        assert_eq!(v.ground(&atlas).1.unwrap().entry.name, atlas.library.items[k].name);
+        v.mode = Mode::Space;
+        assert!(v.ground(&atlas).1.is_none() && matches!(v.goal(&atlas), Goal::Body(..)));
     }
 
     #[test]
@@ -408,7 +315,7 @@ mod tests {
     #[test]
     fn a_star_address_is_a_place() {
         let atlas = Atlas::load();
-        let mut v = View { item: 0, seed: 7, world: 3, me: 1, mode: Mode::Space, hour: Hour::Noon, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
+        let mut v = View { land: None, seed: 7, world: 3, me: 1, mode: Mode::Space, hour: Hour::Noon, moves: false, star: None, at: At::Planet, far: None, look: None, spot: None };
         let p = v.place(&atlas);
         v.star = Some(Sun::from_star(&p.star).address());
         v.world = 9;
